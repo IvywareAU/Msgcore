@@ -46,6 +46,19 @@
 //  Component version. MAJOR.MINOR.PATCH is the released identity; BUILD is
 //  reserved for a CI build counter and is 0 for a hand-built binary.
 //
+//  4.0.1.0, a PATCH on 4.0.0. Linux only; the Windows binary is unchanged in
+//  behaviour, and nothing in the C or C++ surface moves.
+//
+//  THE EVENT-SHIM ACQUIRE GAP (MSCS performance log, F-P6-14 note). The Linux
+//  stand-in for a Win32 event (Platform/p2pthread.h) carried one ordering
+//  counter, bumped by SetEvent AFTER the eventfd write. From the second signal
+//  on, a waiter woken between a signaller's write and its bump acquired the
+//  previous value and was not ordered after that signaller's stores. TSan saw it
+//  in p2p_sealwire phase 2 (1 run in 20). Two counters now: `pre` before the
+//  write and `post` after it (on every path), and the waiter waits for `post` to
+//  reach the `pre` it loaded. Linux VM: p2p_sealwire TSan 0 of 40, the TSan suite
+//  87/87 with no warning, ASan+UBSan+LSan 87/87 with no report, Release 88/88.
+//
 //  4.0.0.0, a MAJOR on 3.8.1. Stands alone: no Targetcore release is needed, but
 //  every C++ consumer must be REBUILT against these headers. The flat C ABI is
 //  unchanged (285 exports, the same names on x64 and Win32), as are the image
@@ -786,22 +799,22 @@
 //  written down here rather than left to be discovered at link time.
 #define MSGCORE_VERSION_MAJOR  4
 #define MSGCORE_VERSION_MINOR  0
-#define MSGCORE_VERSION_PATCH  0
+#define MSGCORE_VERSION_PATCH  1
 #define MSGCORE_VERSION_BUILD  0
 
 //  Comma form, for the FILEVERSION / PRODUCTVERSION resource statements,
 //  which take four comma-separated words and cannot take a macro expression.
-#define MSGCORE_VERSION_COMMAS 4,0,0,0
+#define MSGCORE_VERSION_COMMAS 4,0,1,0
 
 //  String form. Kept spelled out rather than stringised from the parts above:
 //  rc.exe's preprocessor has no reliable ## / # operator support, and a
 //  VERSIONINFO string that silently expands to "MSGCORE_VERSION_MAJOR.0.0"
 //  would ship without anyone noticing.
-#define MSGCORE_VERSION_STRING "4.0.0.0"
+#define MSGCORE_VERSION_STRING "4.0.1.0"
 
 //  Packed form, for a consumer that wants to compare rather than display.
 //  0x03070000 is 3.7.0.0; the byte order is MAJOR, MINOR, PATCH, BUILD.
-#define MSGCORE_VERSION_HEX    0x04000000
+#define MSGCORE_VERSION_HEX    0x04000100
 
 //  Fixed identity strings shared by both resources.
 #define MSGCORE_COMPANY_NAME   "Ivyware Pty Ltd, Khrustal & Mann"

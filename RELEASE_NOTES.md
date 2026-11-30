@@ -3,6 +3,16 @@
 User-facing changes, newest first. The full rationale for every version, including the ones
 before this file existed, is kept in `Msgcore_version.h`.
 
+## 4.0.1
+
+A patch release, Linux only. It stands alone: no Targetcore release goes with it, and no
+consumer needs rebuilding.
+
+- **Fixed: a thread-ordering gap in the Linux event shim.** A thread woken by `SetEvent` could,
+  rarely, see the event signalled before it saw the data the signalling thread had written.
+  ThreadSanitizer caught it in about 1 run in 20 of a sealed-message test. Windows events were
+  never affected.
+
 ## 4.0.0
 
 A major release. It stands alone: no Targetcore release goes with it. **Rebuild every C++
