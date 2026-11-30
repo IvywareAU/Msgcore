@@ -103,30 +103,49 @@
   //  synchronisation primitive. It is a bet on the other thread being quick,
   //  and this counter is what cancels the bet.
   // -------------------------------------------------------------------------
-  //  Bumped with RELEASE after the eventfd write, so a waiter's ACQUIRE load of
-  //  a non-zero value orders it after that write as well as after everything
-  //  the signaller did before it. Zero means "never signalled"; an event
-  //  created already signalled starts at one, because for that one there is no
-  //  SetEvent to do the bumping.
+  //  Zero means "never signalled"; an event created already signalled starts
+  //  both counters at one, because for that one there is no SetEvent to do the
+  //  bumping.
   //
-  //  MONOTONIC, and ResetEvent deliberately does NOT clear it. It is an
+  //  MONOTONIC, and ResetEvent deliberately does NOT clear them. They are an
   //  ordering carrier, not the signal state - the eventfd counter is the signal
   //  state. Clearing it would let a waiter that has already polled readable
   //  spin for ever on a generation that went backwards.
+  //
+  //  TWO COUNTERS (2026-11-30), `pre` and `post`, both bumped by SetEvent
+  //  with RELEASE: `pre` before the eventfd write, `post` after it. The single
+  //  counter this replaces was bumped only after the write, and the waiter took
+  //  it as soon as it was non-zero - so from the SECOND signal on, a waiter that
+  //  woke between a signaller's write and its bump acquired the PREVIOUS signal's
+  //  value and was not ordered after this signaller's stores at all (TSan:
+  //  p2p_sealwire phase 2, 1 run in 20 red, 9 in 20 under the SQPOLL trial's
+  //  timing, F-P6-14). Moving the bump before the write fixed that and broke the other
+  //  half - the waiter then returned before the signaller had left SetEvent, and
+  //  CloseHandle raced the write (p2p_daemon_harness, p2p_e2ewaive). Both edges
+  //  are needed, hence two counters; refer p2p_event_acquire.
   struct P2PEventImpl {
       bool                       manual;
-      std::atomic<std::uint64_t> gen;
-      P2PEventImpl(bool m, bool signalled) : manual(m), gen(signalled ? 1u : 0u) {}
+      std::atomic<std::uint64_t> pre;    // signallers that have STARTED a SetEvent
+      std::atomic<std::uint64_t> post;   // signallers that have FINISHED one
+      P2PEventImpl(bool m, bool signalled)
+          : manual(m), pre(signalled ? 1u : 0u), post(signalled ? 1u : 0u) {}
   };
 
   //  The acquire half. Called once poll() has said the descriptor is readable,
-  //  so the write that made it readable has already happened and the release
-  //  that follows it is a few instructions away at most: this spins, it does
-  //  not block, and on every signal after the first it is one load.
+  //  so some signaller's write has happened - and that signaller bumped `pre`
+  //  BEFORE it, so `pre` is already non-zero. Waiting for `post` to reach the
+  //  `pre` this loads orders the waiter after every SetEvent that had started by
+  //  then: its stores, its write and its last touch of the handle. It spins, it
+  //  does not block: each such signaller is a syscall away from its `post` bump.
+  //  (Three signallers interleaving on one event could satisfy the count with
+  //  the wrong one; nothing here signals one event from more than two threads.)
   inline void p2p_event_acquire(void* impl) {
       auto* ev = static_cast<P2PEventImpl*>(impl);
       if (!ev) return;
-      while (ev->gen.load(std::memory_order_acquire) == 0u)
+      std::uint64_t p;
+      while ((p = ev->pre.load(std::memory_order_acquire)) == 0u)
+          std::this_thread::yield();
+      while (ev->post.load(std::memory_order_acquire) < p)
           std::this_thread::yield();
   }
 
@@ -154,15 +173,21 @@
 
   inline BOOL SetEvent(HANDLE h) {
       if (!h || h->kind != HKind::Event) { SetLastError(ERROR_INVALID_HANDLE); return FALSE; }
+      //  `pre` BEFORE the write and `post` AFTER it, both RELEASE (refer
+      //  P2PEventImpl). A waiter woken by this write finds `pre` already counting
+      //  this signal, and waits for `post` to count it too - so it is ordered after
+      //  everything this thread did before SetEvent AND after the write itself,
+      //  which is the one CloseHandle on the waiter's thread would otherwise race.
+      auto* ev = static_cast<P2PEventImpl*>(h->impl);
+      if (ev) ev->pre.fetch_add(1u, std::memory_order_release);
       std::uint64_t one = 1;
       ssize_t r = ::write(h->fd, &one, sizeof one);
+      const int e = errno;
+      //  `post` on EVERY path, the failed one included: a `pre` that is never matched
+      //  would leave every later waiter spinning in p2p_event_acquire for ever.
+      if (ev) ev->post.fetch_add(1u, std::memory_order_release);
       //  EAGAIN => counter already at the u64 ceiling, i.e. already signalled: success.
-      if (r < 0 && errno != EAGAIN) { SetLastError(win32_from_errno(errno)); return FALSE; }
-      //  The release half, and it goes AFTER the write on purpose: a waiter that
-      //  acquires this value is then ordered after the write too, which is the
-      //  one that CloseHandle on the other thread would otherwise race.
-      if (h->impl)
-        static_cast<P2PEventImpl*>(h->impl)->gen.fetch_add(1u, std::memory_order_release);
+      if (r < 0 && e != EAGAIN) { SetLastError(win32_from_errno(e)); return FALSE; }
       return TRUE;
   }
 
