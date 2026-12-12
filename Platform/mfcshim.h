@@ -273,33 +273,58 @@
           if (a->next) a->next->prev = n; else m_tail = n; a->next = n; ++m_n; return mk(n); }
   };
 
-  //  CMap<K,AK,V,AV> façade over std::unordered_map (hub/thread maps, trigger/alloc
-  //  registries). Lookup/SetAt/RemoveKey/GetCount plus the MFC POSITION iteration
-  //  (GetStartPosition/GetNextAssoc). An insertion-order key vector backs iteration;
-  //  POSITION encodes (index+1) as an opaque pointer, mirroring the CList idiom.
+  //  CMap<K,AK,V,AV> façade (hub/thread maps, trigger/alloc registries).
+  //  Lookup/SetAt/RemoveKey/GetCount plus the MFC POSITION iteration
+  //  (GetStartPosition/GetNextAssoc). An unordered_map indexes intrusive nodes, and
+  //  the nodes are chained in insertion order for iteration. POSITION is a node
+  //  pointer (opaque), as in CList above.
+  //
+  //  NB: nodes, not an index into a key vector. MFC's contract is that GetNextAssoc
+  //  advances the cursor BEFORE returning the entry, so RemoveKey on the key just
+  //  returned leaves the cursor valid. MsgVBHeap's P2PmsgHeap_DropTriggers(hWnd) relies
+  //  on that: it drops a trigger list's key once the list empties, in the middle of the
+  //  walk. The earlier vector backing erased from the vector, which shifted later keys
+  //  down one. The next key was then skipped (its registrations survived the drop), and
+  //  removing the second-to-last key left the cursor one past the end, where it read
+  //  out of bounds (std::vector::operator[]). Removing any OTHER key mid-walk is
+  //  undefined in MFC too. Unlinking a node is O(1) (the vector erase was O(n)).
   template <class K, class AK, class V, class AV>
   class CMap {
-      std::unordered_map<K, V> m_m;
-      std::vector<K>           m_order;
-      static POSITION mk(std::size_t i) { return reinterpret_cast<POSITION>(i); }
+      struct Node { K key; V val; Node* prev; Node* next; };
+      std::unordered_map<K, Node*> m_m;
+      Node* m_head = nullptr;
+      Node* m_tail = nullptr;
+      static POSITION mk(Node* n)    { return reinterpret_cast<POSITION>(n); }
+      static Node*    nd(POSITION p) { return reinterpret_cast<Node*>(p); }
+      void copyFrom(const CMap& o)   { for (Node* n = o.m_head; n; n = n->next) SetAt(n->key, n->val); }
   public:
+      CMap() = default;
+      CMap(const CMap& o)            { copyFrom(o); }               // deep copy (nodes, not pointees)
+      CMap& operator=(const CMap& o) { if (this != &o) { RemoveAll(); copyFrom(o); } return *this; }
+      ~CMap()                        { RemoveAll(); }
+
       int  GetCount() const { return (int)m_m.size(); }
+      int  GetSize()  const { return (int)m_m.size(); }
       bool IsEmpty()  const { return m_m.empty(); }
-      void RemoveAll()      { m_m.clear(); m_order.clear(); }
+      void RemoveAll()      { Node* n = m_head; while (n) { Node* x = n->next; delete n; n = x; }
+                              m_head = m_tail = nullptr; m_m.clear(); }
       void SetAt(AK key, AV val) {
-          if (m_m.find(key) == m_m.end()) m_order.push_back(key); m_m[key] = val; }
+          auto it = m_m.find(key);
+          if (it != m_m.end()) { it->second->val = val; return; }
+          Node* n = new Node{ key, val, m_tail, nullptr };
+          if (m_tail) m_tail->next = n; else m_head = n; m_tail = n;
+          m_m.emplace(n->key, n); }
       bool Lookup(AK key, V& out) const {
-          auto it = m_m.find(key); if (it == m_m.end()) return false; out = it->second; return true; }
+          auto it = m_m.find(key); if (it == m_m.end()) return false; out = it->second->val; return true; }
       bool RemoveKey(AK key) {
-          auto n = m_m.erase(key);
-          if (n) { auto it = std::find(m_order.begin(), m_order.end(), key);
-                   if (it != m_order.end()) m_order.erase(it); }
-          return n != 0; }
-      POSITION GetStartPosition() const { return m_order.empty() ? nullptr : mk(1); }
+          auto it = m_m.find(key); if (it == m_m.end()) return false;
+          Node* n = it->second; m_m.erase(it);
+          if (n->prev) n->prev->next = n->next; else m_head = n->next;
+          if (n->next) n->next->prev = n->prev; else m_tail = n->prev;
+          delete n; return true; }
+      POSITION GetStartPosition() const { return mk(m_head); }
       void GetNextAssoc(POSITION& p, K& key, V& val) const {
-          std::size_t i = reinterpret_cast<std::size_t>(p) - 1;
-          key = m_order[i]; val = m_m.at(m_order[i]);
-          p = (i + 1 < m_order.size()) ? mk(i + 2) : nullptr; }
+          const Node* n = nd(p); p = mk(n->next); key = n->key; val = n->val; }
   };
 
 #endif // _WIN32
