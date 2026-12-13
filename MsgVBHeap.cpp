@@ -816,7 +816,100 @@ typedef struct tagSTrigger
 //         ProcTriggers erases by key.
 typedef std::list<STrigger>                       RegTriggers;
 typedef std::unordered_map<VBLaddr, RegTriggers>  TriggerMap;
-typedef std::unordered_set<VBLaddr>               AllocSet;      // SYS allocations
+//  SYS allocation registry: every block a SYS heap handed out beyond its three
+//  cached slots, so P2PmsgHeapSYS_Close can free them all.
+//  NOTES: An open-addressing hash set in one std::vector: linear probing,
+//         power-of-two capacity, deletion by backward shift (no tombstones).
+//         The set is touched on EVERY SYS allocation and free. As a
+//         std::unordered_set it called the CRT heap once per node, which made
+//         list_append and list_fill_drophead 8-10% slower on Windows than
+//         MFC's CMap, whose associations came from recycled CPlex blocks
+//         (Phase 4, Targetcore bench/mfcstd/RESULTS.md). Here an insert or an
+//         erase allocates nothing; only growth does, doubling, and the table
+//         never shrinks until the handle closes.
+//       : 0 marks an empty slot. A recorded address is never 0: it comes from
+//         new char[], and the cached slots use 0 for "free" the same way.
+//       : Not thread-safe, like the CMap and the unordered_set before it: a
+//         handle's allocations and frees are serialised by its owner.
+class AllocSet
+{
+public:
+    void insert ( VBLaddr aVBLock )
+    {
+        if ( ( m_nSize + 1 ) * 4 > m_vSlots.size ( ) * 3 )   // load <= 3/4
+          Grow ( );
+        size_t i = Home ( aVBLock );
+        while ( m_vSlots[i] != 0 )
+        {
+          if ( m_vSlots[i] == aVBLock )
+            return;
+          i = ( i + 1 ) & Mask ( );
+        }
+        m_vSlots[i] = aVBLock;
+        ++m_nSize;
+    }
+    void erase ( VBLaddr aVBLock )
+    {
+        if ( m_nSize == 0 )
+          return;
+        size_t i = Home ( aVBLock );
+        while ( m_vSlots[i] != aVBLock )
+        {
+          if ( m_vSlots[i] == 0 )
+            return;                          // not recorded
+          i = ( i + 1 ) & Mask ( );
+        }
+        // Backward shift: pull each later member of the probe run into the
+        // hole if the hole lies between its home slot and where it sits, so
+        // every member stays reachable from its home without tombstones.
+        for ( size_t j = i; ; )
+        {
+          j = ( j + 1 ) & Mask ( );
+          const VBLaddr aNext = m_vSlots[j];
+          if ( aNext == 0 )
+            break;
+          if ( ( ( j - Home ( aNext ) ) & Mask ( ) ) >= ( ( j - i ) & Mask ( ) ) )
+          {
+            m_vSlots[i] = aNext;
+            i = j;
+          }
+        }
+        m_vSlots[i] = 0;
+        --m_nSize;
+    }
+    template <class Fn>
+    void for_each ( Fn fn ) const
+    {
+        for ( VBLaddr aVBLock : m_vSlots )
+          if ( aVBLock != 0 )
+            fn ( aVBLock );
+    }
+    size_t size ( ) const noexcept { return m_nSize; }
+
+private:
+    size_t Mask ( ) const noexcept { return m_vSlots.size ( ) - 1; }
+    // Fibonacci hashing: the top m_nBits of the product. The low 4 bits of a
+    // heap address carry no information (allocations are 16-byte aligned).
+    size_t Home ( VBLaddr aVBLock ) const noexcept
+    {
+        return (size_t)( ( (UINT64)( aVBLock >> 4 ) * 0x9E3779B97F4A7C15ull ) >> ( 64 - m_nBits ) );
+    }
+    void Grow ( )
+    {
+        std::vector<VBLaddr> vOld;
+        vOld.swap ( m_vSlots );
+        m_nBits = vOld.empty ( ) ? 4 : m_nBits + 1;          // 16 slots first
+        m_vSlots.assign ( (size_t)1 << m_nBits, 0 );
+        m_nSize = 0;
+        for ( VBLaddr aVBLock : vOld )
+          if ( aVBLock != 0 )
+            insert ( aVBLock );
+    }
+
+    std::vector<VBLaddr> m_vSlots;
+    size_t               m_nSize = 0;
+    unsigned             m_nBits = 0;
+};
 typedef std::unordered_map<VBLaddr, VBLaddr>      GenerationMap; // frees per address
 struct P2PmsgNameFilters;              // refer P2PmsgHeap_BumpShape
 static void
@@ -1403,8 +1496,8 @@ P2PmsgHeapSYS_Close ( P2PmsgHANDLE hVBList )
     if ( pHandle->u.SYS.pAllocSet )
     {
       // Recover all P2Pevent resources
-      for ( VBLaddr aVBLock : *pHandle->u.SYS.pAllocSet )
-        delete [] (char *)aVBLock;
+      pHandle->u.SYS.pAllocSet->for_each ( [] ( VBLaddr aVBLock ) {
+        delete [] (char *)aVBLock; } );
       delete pHandle->u.SYS.pAllocSet;
              pHandle->u.SYS.pAllocSet = 0;
     }
