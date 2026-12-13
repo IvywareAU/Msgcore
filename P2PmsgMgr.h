@@ -367,7 +367,6 @@ class Msgcore_EXT P2PmsgMgr : public P3PmsgItem
       PINT_PTR         m_nfncP2PopulateCBKey{0},m_nfncP2PopulateCBKeyp{0};
 };
 typedef P2PSafePtr<P2PmsgMgr> P2PmsgMgrSP;
-typedef CList<P2PmsgMgr*> CListP2PmsgMgr;
 
 ///////////////////////////////////////////////////////////////////////
 //  P2PmsgMgrnn targeted addressing 

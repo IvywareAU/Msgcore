@@ -26,6 +26,8 @@
 #include <cwctype>                     // std::towlower / towupper (P2PmsgNameFilter_HashKey)
 #include <thread>                      // std::this_thread::yield (name-filter lock)
 #include <unordered_map>
+#include <unordered_set>
+#include <list>
 #include <vector>
 //  Sizing VBLockHdr's, eliminates need to contract empty objects
 const VBLockHdr  soHdr  = { 0 };
@@ -800,12 +802,22 @@ typedef struct tagSTrigger
                                        // WPARAM is always P2Pos address
     LPARAM         lParam;             // LPARAM for notification
 } STrigger;
-typedef CList<STrigger> CListRegTriggers;
-typedef CMap<VBLaddr,VBLaddr,CListRegTriggers*,CListRegTriggers*> CMapTriggers;
-CMapTriggers*                          // Pre-definition
-P2PmsgHeap_DropTriggers ( CMapTriggers *pCMapTriggers );
-
-typedef CMap<VBLaddr,VBLaddr,VBLaddr,VBLaddr> CMapAlloc;
+//  Runtime-only registries (never persisted), std containers since the MFC
+//  CList/CMap substitution (MFC_COLLECTIONS_PLAN.md, Phase 2).
+//  NOTES: RegTriggers is a std::list, not a vector, on purpose. ProcTriggers
+//         calls the headless sink synchronously while it walks the list, and a
+//         sink may register another trigger on the same address. A list keeps
+//         the walk's iterator and every STrigger& valid across that AddTail, as
+//         MFC's CList did; a vector's push_back could reallocate under the walk.
+//       : TriggerMap holds the lists by value, so the map owns them and the
+//         hand-written new/delete of each list is gone. unordered_map never
+//         moves its values on rehash, so a reference to a list survives a sink
+//         registering on another address; its ITERATORS do not, which is why
+//         ProcTriggers erases by key.
+typedef std::list<STrigger>                       RegTriggers;
+typedef std::unordered_map<VBLaddr, RegTriggers>  TriggerMap;
+typedef std::unordered_set<VBLaddr>               AllocSet;      // SYS allocations
+typedef std::unordered_map<VBLaddr, VBLaddr>      GenerationMap; // frees per address
 struct P2PmsgNameFilters;              // refer P2PmsgHeap_BumpShape
 static void
 P2PmsgHeap_DropNameFilters ( P2PmsgNameFilters *pFilters ) noexcept;
@@ -866,7 +878,7 @@ typedef struct
     void*             pTriggerSinkUser;
     // Inode generations (runtime-only, like the sink above, and zero until the
     // first P2PmsgHeap_InodeStamp). Refer that function for the whole of it.
-    CMapAlloc        *pGenerations;
+    GenerationMap    *pGenerations;
     UINT32            nInodeStamp;
     // The "definitely new" name filters (runtime-only, like the sink above, and
     // zero until a cursor builds the first). Refer P2PmsgHeap_BumpShape for the
@@ -912,7 +924,7 @@ typedef struct
         VBLaddr         uVBLock0;
         VBLaddr         uVBLock1;
         VBLaddr         uVBLock2;
-        CMapAlloc      *pCMapAlloc;
+        AllocSet       *pAllocSet;
       } SYS;
       struct 
       {
@@ -930,7 +942,7 @@ typedef struct
       {
         //VBLockRoot    oRoot;
         //VBListBSTRio  oBSTRio;
-        CMapTriggers   *pCMapTriggers;
+        TriggerMap     *pTriggerMap;
         VBHeap_CtrlKeys oCtrlKeys;     // VBHeap control keys
         VBLaddr         uHiWM;
         VBLaddr         aBSTRio;
@@ -940,7 +952,7 @@ typedef struct
       {
         //VBLockRoot    oRoot;
         //VBListBSTRio  oBSTRio;
-        CMapTriggers   *pCMapTriggers;
+        TriggerMap     *pTriggerMap;
         VBHeap_CtrlKeys oCtrlKeys;     // VBHeap control keys
         VBLaddr         uHiWM;
         VBLaddr         aBSTRio;
@@ -1388,18 +1400,13 @@ P2PmsgHeapSYS_Close ( P2PmsgHANDLE hVBList )
       delete [] (char *)pHandle->u.SYS.uVBLock2;
       pHandle->u.SYS.uVBLock2 = 0;
     }
-    if ( pHandle->u.SYS.pCMapAlloc )
+    if ( pHandle->u.SYS.pAllocSet )
     {
       // Recover all P2Pevent resources
-      POSITION pos = pHandle->u.SYS.pCMapAlloc->GetStartPosition();
-      while ( pos )
-      {
-        VBLaddr aVBLock = 0;
-        pHandle->u.SYS.pCMapAlloc->GetNextAssoc ( pos, aVBLock, aVBLock );
+      for ( VBLaddr aVBLock : *pHandle->u.SYS.pAllocSet )
         delete [] (char *)aVBLock;
-      }
-      delete pHandle->u.SYS.pCMapAlloc;
-             pHandle->u.SYS.pCMapAlloc = 0;
+      delete pHandle->u.SYS.pAllocSet;
+             pHandle->u.SYS.pAllocSet = 0;
     }
 
     // Tidy up, and
@@ -3543,7 +3550,7 @@ P2PmsgHeap_CreateIOMAGE ( VBListIOmage *pIOmage )
     pHandle -> bDirty         = false;
 
     // Initialisation - BSTRio
-    pHandle -> u.BSTRio.pCMapTriggers = 0;
+    pHandle -> u.BSTRio.pTriggerMap = 0;
     pHandle -> u.BSTRio.pBSTRio = pBSTRio;
     pHandle -> u.BSTRio.uHiWM   = pBSTRio->oKeys.aAllocSize;
     pHandle -> u.BSTRio.aBSTRio = (UINT)pHandle -> u.BSTRio.pBSTRio;
@@ -3655,7 +3662,7 @@ ASSERT(nSizeInitial);nSizeInitial+=8;//Delete testing only
     pHandle -> u.BSTRio.uHiWM   = sizeof(VBListBSTRio);  //was 0 @ 12/3/2011
     pHandle -> u.BSTRio.aBSTRio = (VBLaddr)pHandle -> u.BSTRio.pBSTRio;
     P2PmsgHeap_InitBSTRio ( pHandle->u.BSTRio.pBSTRio, nSizeofBSTRio, uAddrType );
-    pHandle -> u.BSTRio.pCMapTriggers = 0;
+    pHandle -> u.BSTRio.pTriggerMap = 0;
     //pHandle -> aVBListBuffer    = pHandle -> u.BSTRio.aBSTRio;
     pHandle -> pVBListBuffer    = (char *)pHandle -> u.BSTRio.pBSTRio;
     //VBListIOmage oIOmage;
@@ -3849,7 +3856,7 @@ P2PmsgHeap_CreateBSTRio ( VBListBSTRio *pBSTRio )
     pHandle -> bDirty         = false;
 
     // Initialisation - BSTRio
-    pHandle -> u.BSTRio.pCMapTriggers = 0;
+    pHandle -> u.BSTRio.pTriggerMap = 0;
     pHandle -> u.BSTRio.pBSTRio = pBSTRio;
     pHandle -> u.BSTRio.uHiWM   = pBSTRio->oKeys.aAllocSize;
     pHandle -> u.BSTRio.aBSTRio = (VBLaddr)pHandle -> u.BSTRio.pBSTRio;
@@ -3973,8 +3980,7 @@ P2PmsgHeap_Close ( P2PmsgHANDLE hVBList )
     else if ( pHandle->uVBListType == P2PmsgHeap_BSTRio )
     {
       delete [] pHandle -> u.BSTRio.pBSTRio;
-      if ( pHandle->u.BSTRio.pCMapTriggers )
-        delete P2PmsgHeap_DropTriggers ( pHandle->u.BSTRio.pCMapTriggers );
+      delete pHandle->u.BSTRio.pTriggerMap;   // owns its lists
     }
 
     // Chunk Heap
@@ -4247,7 +4253,7 @@ P2PmsgHeap_FreeBSTRio ( P2PmsgHANDLE hVBList, VBLaddr aVBLock )
       P2PmsgHeap_CollateBSTRio ( hVBList, aPrevFree );
 
     // Triggers
-    CMapTriggers *pTriggers = pHandle->u.BSTRio.pCMapTriggers;
+    TriggerMap *pTriggers = pHandle->u.BSTRio.pTriggerMap;
     if ( pTriggers )
       P2PmsgHeap_ProcTriggers ( hVBList, aVBLock, TRIGGER_DELETE );
     pHandle -> bDirty = true;          // Triggers dirty flag
@@ -4326,8 +4332,8 @@ P2PmsgHeap_FreeSYS ( P2PmsgHANDLE hVBList, VBLaddr aVBLock )
       pHandle->u.SYS.uVBLock1 = 0;
     else if ( pHandle->u.SYS.uVBLock2 == aVBLock )
       pHandle->u.SYS.uVBLock2 = 0;
-    else if ( pHandle->u.SYS.pCMapAlloc )
-      pHandle->u.SYS.pCMapAlloc->RemoveKey( aVBLock );
+    else if ( pHandle->u.SYS.pAllocSet )
+      pHandle->u.SYS.pAllocSet->erase ( aVBLock );
     P2PASSERT(IsBadWritePtr((void*)aVBLock,4)==0);
     delete [] (char *)aVBLock;
 
@@ -4362,11 +4368,7 @@ ASSERT(pHandle->nSizeofUsed>=VBLock_Hdr_u_SizeNN(pVBLock));
     //        not in the three arms above, because this is the one door all
     //        three are reached through.
     if ( pHandle->pGenerations )
-    {
-      VBLaddr nGeneration = 0;
-      pHandle->pGenerations->Lookup ( aVBLock, nGeneration );
-      pHandle->pGenerations->SetAt ( aVBLock, nGeneration + 1 );
-    }
+      ++(*pHandle->pGenerations)[aVBLock];   // value-initialised to 0 on first free
 
     // Name filters: a freed CONTAINER's address can be taken by a new one,
     // which must not inherit its filter (refer P2PmsgHeap_BumpShape).
@@ -4415,7 +4417,7 @@ P2PmsgHeap_InodeStamp ( P2PmsgHANDLE hVBList )
       do
         nStamp = ++s_nNextStamp & 0xFFFF;
       while ( nStamp == 0 );
-      pHandle->pGenerations = new CMapAlloc;
+      pHandle->pGenerations = new GenerationMap;
       pHandle->nInodeStamp  = nStamp;
     }
     return pHandle->nInodeStamp;
@@ -4430,7 +4432,11 @@ P2PmsgHeap_InodeGeneration ( P2PmsgHANDLE hVBList, VBLaddr aVBLock ) noexcept
     const VBListHANDLE *pHandle = static_cast<VBListHANDLE *>(hVBList);
     VBLaddr nGeneration = 0;
     if ( pHandle != nullptr && pHandle->pGenerations != nullptr )
-      pHandle->pGenerations->Lookup ( aVBLock, nGeneration );
+    {
+      const auto it = pHandle->pGenerations->find ( aVBLock );
+      if ( it != pHandle->pGenerations->end ( ) )
+        nGeneration = it->second;
+    }
     return nGeneration;
 }
 
@@ -5382,7 +5388,7 @@ P2PmsgHeap_AllocSYS ( P2PmsgHANDLE hVBList, VBLsize nSizeofBlock )
 
     // Establish allocations map for this P2PmsgHeapSYS handle
     // NOTES: Observe cached optimisation
-    if ( !pHandle->u.SYS.pCMapAlloc )
+    if ( !pHandle->u.SYS.pAllocSet )
     {
       if ( pHandle->u.SYS.uVBLock0 == 0 )
         return pHandle->u.SYS.uVBLock0 = aVBLock;
@@ -5391,9 +5397,9 @@ P2PmsgHeap_AllocSYS ( P2PmsgHANDLE hVBList, VBLsize nSizeofBlock )
       else if ( pHandle->u.SYS.uVBLock2 == 0 )
         return pHandle->u.SYS.uVBLock2 = aVBLock;
       else
-        pHandle->u.SYS.pCMapAlloc = new CMapAlloc();
+        pHandle->u.SYS.pAllocSet = new AllocSet();
     }
-    pHandle->u.SYS.pCMapAlloc->SetAt ( aVBLock, aVBLock );
+    pHandle->u.SYS.pAllocSet->insert ( aVBLock );
 
     // Tidy up, and
     return aVBLock;
@@ -5803,36 +5809,28 @@ P2PmsgHeap_CreateTrigger ( P2PmsgHANDLE hVBList, VBLaddr aVBLock, HWND hWnd
                          , UINT uiWM_APP_Trigger, UINT nTypeTrigger, LPARAM lParam )
 {
     VBListHANDLE *pHandle = static_cast<VBListHANDLE *>(hVBList);
-    if ( pHandle->u.BSTRio.pCMapTriggers == nullptr )
-      pHandle->u.BSTRio.pCMapTriggers = new CMapTriggers;
-    CMapTriggers *pCMapTriggers = pHandle->u.BSTRio.pCMapTriggers;
+    if ( pHandle->u.BSTRio.pTriggerMap == nullptr )
+      pHandle->u.BSTRio.pTriggerMap = new TriggerMap;
 
     // Create and isolate registered triggers list
-    CListRegTriggers *pCListRegTriggers;
-    if ( !pCMapTriggers->Lookup(aVBLock,pCListRegTriggers) )
-    {
-      pCMapTriggers -> SetAt(aVBLock, new CListRegTriggers );
-      pCMapTriggers -> Lookup ( aVBLock, pCListRegTriggers );
-    }
+    RegTriggers& oRegTriggers = (*pHandle->u.BSTRio.pTriggerMap)[aVBLock];
     // Isolate an existing registration
-    STrigger *pSTrigger = 0;
-    POSITION pos = pCListRegTriggers->GetHeadPosition();
-    while ( pos && pSTrigger == nullptr )
-    {
-      //POSITION posDrop = pos;
-      pSTrigger = &pCListRegTriggers -> GetNext ( pos );
-      if ( pSTrigger->hWnd  != hWnd         ||
-           pSTrigger->nType != nTypeTrigger    )
-        pSTrigger = nullptr;
-    }
+    STrigger *pSTrigger = nullptr;
+    for ( STrigger& oSTrigger : oRegTriggers )
+      if ( oSTrigger.hWnd  == hWnd         &&
+           oSTrigger.nType == nTypeTrigger    )
+      {
+        pSTrigger = &oSTrigger;
+        break;
+      }
     // Create registration placeholder
     if ( pSTrigger == nullptr )
     {
       STrigger oSTrigger;
       oSTrigger.hWnd  = hWnd;
       oSTrigger.nType = nTypeTrigger;
-      pCListRegTriggers -> AddTail ( oSTrigger );
-      pSTrigger = &pCListRegTriggers->GetTail();
+      oRegTriggers.push_back ( oSTrigger );
+      pSTrigger = &oRegTriggers.back();
     }
     pSTrigger -> uiWM_APP_Trigger = uiWM_APP_Trigger;
     pSTrigger -> lParam           = lParam;
@@ -5853,19 +5851,21 @@ UINT
 P2PmsgHeap_ProcTriggers ( P2PmsgHANDLE hVBList, VBLaddr aVBLock, UINT nMaskTriggers )
 {
     const VBListHANDLE *pHandle = static_cast<VBListHANDLE *>(hVBList);
-    CMapTriggers *pCMapTriggers = pHandle->u.BSTRio.pCMapTriggers;
-    if ( pCMapTriggers == nullptr )
+    TriggerMap *pTriggerMap = pHandle->u.BSTRio.pTriggerMap;
+    if ( pTriggerMap == nullptr )
       return 0;
     // Confirm registrations exist
-    CListRegTriggers *pCListRegTriggers = nullptr;
-    if ( !pCMapTriggers->Lookup ( aVBLock, pCListRegTriggers ) )
+    const auto itReg = pTriggerMap->find ( aVBLock );
+    if ( itReg == pTriggerMap->end() )
       return 0;
     // Process registrations
+    // NOTES: By reference, never by map iterator past this point -- the sink
+    //        below may register on another address and rehash the map (refer
+    //        the RegTriggers typedef).
+    RegTriggers& oRegTriggers = itReg->second;
     UINT nTriggers = 0;
-    POSITION pos = pCListRegTriggers->GetHeadPosition();
-    while ( pos )
+    for ( STrigger& oSTrigger : oRegTriggers )
     {
-      STrigger& oSTrigger = pCListRegTriggers -> GetNext ( pos );
       if ( (oSTrigger.nType&nMaskTriggers) != oSTrigger.nType )
         continue;
       PostMessage ( oSTrigger.hWnd, oSTrigger.uiWM_APP_Trigger
@@ -5882,10 +5882,7 @@ P2PmsgHeap_ProcTriggers ( P2PmsgHANDLE hVBList, VBLaddr aVBLock, UINT nMaskTrigg
     }
     // Drop all registrations since P2Pmsg item no longer exists
     if ( (nMaskTriggers&TRIGGER_DELETE) == TRIGGER_DELETE )
-    {
-      delete pCListRegTriggers;
-      pCMapTriggers-> RemoveKey ( aVBLock );
-    }
+      pTriggerMap->erase ( aVBLock );      // by key: itReg may be stale
     return nTriggers;
 }
 UINT
@@ -5893,83 +5890,60 @@ P2PmsgHeap_DropTrigger ( P2PmsgHANDLE hVBList, VBLaddr aVBLock
                        , HWND hWnd, UINT nTriggerTypeMask )
 {
     const VBListHANDLE *pHandle = static_cast<VBListHANDLE *>(hVBList);
-    CMapTriggers *pCMapTriggers = pHandle->u.BSTRio.pCMapTriggers;
+    TriggerMap *pTriggerMap = pHandle->u.BSTRio.pTriggerMap;
     // Confirm registrations exist
-    CListRegTriggers *pCListRegTriggers = nullptr;
-    if ( !pCMapTriggers                                        ||
-         !pCMapTriggers->Lookup ( aVBLock, pCListRegTriggers )    )
+    if ( pTriggerMap == nullptr )
+      return 0;
+    const auto itReg = pTriggerMap->find ( aVBLock );
+    if ( itReg == pTriggerMap->end() )
       return 0;
     // Process registrations
+    RegTriggers& oRegTriggers = itReg->second;
     UINT nTriggers = 0;
-    POSITION pos = pCListRegTriggers->GetHeadPosition();
-    while ( pos )
+    for ( auto it = oRegTriggers.begin(); it != oRegTriggers.end(); )
     {
-      POSITION posDrop = pos;
-      STrigger& oSTrigger = pCListRegTriggers -> GetNext ( pos );
+      STrigger& oSTrigger = *it;
       if ( oSTrigger.hWnd != hWnd )
-        continue;
+      { ++it; continue; }
       oSTrigger.nType &= ~nTriggerTypeMask;
       if ( (oSTrigger.nType&nTriggerTypeMask) != oSTrigger.nType )
-        continue;
-      pCListRegTriggers->RemoveAt ( posDrop );
+      { ++it; continue; }
+      it = oRegTriggers.erase ( it );
       nTriggers++;
     }
     // Drop trigger if no registrations exist
-    if ( pCListRegTriggers->IsEmpty() )
-    {
-      delete pCListRegTriggers;
-      pCMapTriggers-> RemoveKey ( aVBLock );
-    }
+    if ( oRegTriggers.empty() )
+      pTriggerMap->erase ( itReg );
     return nTriggers;
 }
 UINT
 P2PmsgHeap_DropTriggers ( P2PmsgHANDLE hVBList, HWND hWnd, UINT nTriggerTypeMask )
 {
     const VBListHANDLE *pHandle = static_cast<VBListHANDLE *>(hVBList);
-    CMapTriggers *pCMapTriggers = pHandle->u.BSTRio.pCMapTriggers;
-    UINT          nTriggers = 0;
-    if ( pCMapTriggers == nullptr )
+    TriggerMap *pTriggerMap = pHandle->u.BSTRio.pTriggerMap;
+    UINT        nTriggers = 0;
+    if ( pTriggerMap == nullptr )
       return nTriggers;
-    VBLaddr       uiKey = 0;
-    CListRegTriggers *pCListRegTriggers = nullptr;
-    POSITION pos = pCMapTriggers->GetStartPosition();
-    while ( pos )
+    for ( auto itReg = pTriggerMap->begin(); itReg != pTriggerMap->end(); )
     {
-      pCMapTriggers -> GetNextAssoc ( pos, uiKey, pCListRegTriggers ); 
       // Process registrations
-      POSITION posList = pCListRegTriggers->GetHeadPosition();
-      while ( posList )
+      RegTriggers& oRegTriggers = itReg->second;
+      for ( auto it = oRegTriggers.begin(); it != oRegTriggers.end(); )
       {
-        POSITION posDrop = posList;
-        STrigger& oSTrigger = pCListRegTriggers -> GetNext ( posList );
-        if ( oSTrigger.hWnd != hWnd )
-          continue;
-        if ( (oSTrigger.nType&nTriggerTypeMask) != oSTrigger.nType )
-          continue;
-        pCListRegTriggers->RemoveAt ( posDrop );
+        if ( it->hWnd != hWnd                                     ||
+             (it->nType&nTriggerTypeMask) != it->nType               )
+        { ++it; continue; }
+        it = oRegTriggers.erase ( it );
         nTriggers++;
       }
       // Drop trigger if no registrations exist
-      if ( pCListRegTriggers->IsEmpty() )
-      {
-        delete pCListRegTriggers;
-        pCMapTriggers-> RemoveKey ( uiKey );
-      }
+      // NOTES: erase() hands back the next entry, so dropping the current one
+      //        mid-walk is safe -- the case the Linux shim's CMap once got
+      //        wrong (MFC_COLLECTIONS_PLAN.md §4).
+      if ( oRegTriggers.empty() )
+        itReg = pTriggerMap->erase ( itReg );
+      else
+        ++itReg;
     }
     return nTriggers;
-}
-CMapTriggers*
-P2PmsgHeap_DropTriggers ( CMapTriggers *pCMapTriggers )
-{
-    if ( pCMapTriggers == nullptr )
-      return pCMapTriggers;
-    VBLaddr uiKey = 0;
-    CListRegTriggers *pCListRegTriggers = nullptr;
-    POSITION pos = pCMapTriggers->GetStartPosition();
-    while ( pos )
-    {
-      pCMapTriggers -> GetNextAssoc ( pos, uiKey, pCListRegTriggers ); 
-      delete pCListRegTriggers;
-    }
-    return pCMapTriggers;
 }

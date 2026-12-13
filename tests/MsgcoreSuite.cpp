@@ -53,6 +53,7 @@
 // so the std::wstring the name-bound cases use has to be asked for by name.
 #include <string>
 #include <vector>                    // Test_SkeletonFastPath (M7)
+#include <set>                       // Test_ContainerRegistries
 
 using namespace std;
 
@@ -7822,6 +7823,234 @@ static void Test_NameFilter()
     }
 }
 
+// ---------------------------------------------------------------------------
+//  The runtime registries the MFC -> std substitution rewrote
+//  (MFC_COLLECTIONS_PLAN.md, Phase 2): the trigger map and its per-address
+//  lists, the SYS heap's allocation registry, and the path splitter's
+//  component list.
+//
+//  They pin BEHAVIOUR, not the container, so they pass unchanged against the
+//  MFC CList/CMap build -- which is what makes them a parity check for the
+//  substitution rather than merely a test of the new code.
+//
+//  The fake HWNDs are small integers, which are never valid window handles:
+//  ProcTriggers' PostMessage to them fails and does nothing, and the headless
+//  sink is what the cases count.
+// ---------------------------------------------------------------------------
+#ifdef Msgcore_STATIC
+
+struct ContSinkState
+{
+    P2PmsgHANDLE hHeap   = nullptr;
+    int          nFired  = 0;
+    int          nArmNew = 0;          // registrations the next call adds
+    VBLaddr      aNext   = 0;          // next fake address it arms
+};
+
+static void ContSink ( void* pUser, UINT, unsigned long long posP2Pobject )
+{
+    ContSinkState *p = static_cast<ContSinkState *>(pUser);
+    p->nFired++;
+    if ( p->nArmNew == 0 )
+      return;
+    //  Re-entrancy, once: register WHILE ProcTriggers is walking. Many new
+    //  addresses, so the registry grows (and a hash table rehashes) under the
+    //  walk, and one more type on the very address being walked, so the list
+    //  under the walk is appended to.
+    for ( int i = 0; i < p->nArmNew; ++i )
+      P2PmsgHeap_CreateTrigger ( p->hHeap, p->aNext++, (HWND)7, 0, TRIGGER_UPDATE, 0 );
+    P2PmsgHeap_CreateTrigger ( p->hHeap, (VBLaddr)posP2Pobject, (HWND)7, 0, TRIGGER_ACTIVE, 0 );
+    p->nArmNew = 0;
+}
+
+static void Test_ContainerRegistries()
+{
+    const UCHAR uAddr = ( sizeof(void *) == 8 ) ? VBLock_Addr64 : VBLock_Addr32;
+    const HWND  hA    = (HWND)1;
+    const HWND  hB    = (HWND)2;
+
+    TF_CASE("DropTriggers(hWnd) drops emptied addresses mid-walk and skips none")
+    {
+        //  The walk that removes the key it has just visited -- the pattern the
+        //  Linux shim's CMap got wrong (skipping the next key, and reading past
+        //  the end on the second-to-last). 64 addresses, every one armed for A,
+        //  every third also for B: A's drop empties two in three of them.
+        P2PmsgHANDLE hHeap = P2PmsgHeap_CreateBSTRio ( uAddr, 2048, 1u << 20 );
+        const int    N     = 64;
+        for ( int i = 0; i < N; ++i )
+        {
+          P2PmsgHeap_CreateTrigger ( hHeap, 0x1000 + i, hA, 0, TRIGGER_UPDATE, 0 );
+          if ( i % 3 == 0 )
+            P2PmsgHeap_CreateTrigger ( hHeap, 0x1000 + i, hB, 0, TRIGGER_UPDATE, 0 );
+        }
+        TF_CHECK_EQ ( (int)P2PmsgHeap_DropTriggers ( hHeap, hA, TRIGGER_UPDATE ), N );
+
+        int nB = 0, nNone = 0;
+        for ( int i = 0; i < N; ++i )
+        {
+          const UINT n = P2PmsgHeap_ProcTriggers ( hHeap, 0x1000 + i, TRIGGER_UPDATE );
+          if ( i % 3 == 0 ) nB    += ( n == 1 );
+          else              nNone += ( n == 0 );
+        }
+        TF_CHECK_EQ ( nB,    (N + 2) / 3 );
+        TF_CHECK_EQ ( nNone, N - (N + 2) / 3 );
+        TF_CHECK_EQ ( (int)P2PmsgHeap_DropTriggers ( hHeap, hA, TRIGGER_UPDATE ), 0 );
+        TF_CHECK_EQ ( (int)P2PmsgHeap_DropTriggers ( hHeap, hB, TRIGGER_UPDATE ), (N + 2) / 3 );
+        P2PmsgHeap_Close ( hHeap );
+    }
+
+    TF_CASE("DropTrigger clears type bits, and drops a registration only when none remain")
+    {
+        P2PmsgHANDLE  hHeap = P2PmsgHeap_CreateBSTRio ( uAddr, 2048, 1u << 20 );
+        const VBLaddr a     = 0x2000;
+        P2PmsgHeap_CreateTrigger ( hHeap, a, hA, 0, TRIGGER_UPDATE, 0 );
+        P2PmsgHeap_CreateTrigger ( hHeap, a, hA, 0, TRIGGER_UPDATE, 0 );   // re-arm: still one
+        P2PmsgHeap_CreateTrigger ( hHeap, a, hB, 0, TRIGGER_INSERT, 0 );
+        TF_CHECK_EQ ( (int)P2PmsgHeap_ProcTriggers ( hHeap, a, TRIGGER_UPDATE ), 1 );
+
+        //  A bit A's registration does not carry: nothing is dropped.
+        TF_CHECK_EQ ( (int)P2PmsgHeap_DropTrigger ( hHeap, a, hA, TRIGGER_INSERT ), 0 );
+        TF_CHECK_EQ ( (int)P2PmsgHeap_ProcTriggers ( hHeap, a, TRIGGER_UPDATE ), 1 );
+
+        //  The bit it does: gone, and B's is untouched.
+        TF_CHECK_EQ ( (int)P2PmsgHeap_DropTrigger ( hHeap, a, hA, TRIGGER_UPDATE ), 1 );
+        TF_CHECK_EQ ( (int)P2PmsgHeap_ProcTriggers ( hHeap, a, TRIGGER_UPDATE ), 0 );
+        TF_CHECK_EQ ( (int)P2PmsgHeap_ProcTriggers ( hHeap, a, TRIGGER_INSERT ), 1 );
+
+        //  The last registration: the address goes with it.
+        TF_CHECK_EQ ( (int)P2PmsgHeap_DropTrigger ( hHeap, a, hB, TRIGGER_INSERT ), 1 );
+        TF_CHECK_EQ ( (int)P2PmsgHeap_ProcTriggers ( hHeap, a, TRIGGER_INSERT | TRIGGER_UPDATE ), 0 );
+        TF_CHECK_EQ ( (int)P2PmsgHeap_DropTrigger ( hHeap, a, hB, TRIGGER_INSERT ), 0 );
+        P2PmsgHeap_Close ( hHeap );
+    }
+
+    TF_CASE("a DELETE pass fires the DELETE arms, then drops every registration there")
+    {
+        P2PmsgHANDLE  hHeap = P2PmsgHeap_CreateBSTRio ( uAddr, 2048, 1u << 20 );
+        const VBLaddr a     = 0x2400;
+        P2PmsgHeap_CreateTrigger ( hHeap, a, hA, 0, TRIGGER_UPDATE, 0 );
+        P2PmsgHeap_CreateTrigger ( hHeap, a, hA, 0, TRIGGER_DELETE, 0 );
+        P2PmsgHeap_CreateTrigger ( hHeap, a, hB, 0, TRIGGER_DELETE, 0 );
+        P2PmsgHeap_CreateTrigger ( hHeap, a + 8, hA, 0, TRIGGER_UPDATE, 0 );
+        TF_CHECK_EQ ( (int)P2PmsgHeap_ProcTriggers ( hHeap, a, TRIGGER_DELETE ), 2 );
+        TF_CHECK_EQ ( (int)P2PmsgHeap_ProcTriggers ( hHeap, a, TRIGGER_UPDATE ), 0 );
+        TF_CHECK_EQ ( (int)P2PmsgHeap_ProcTriggers ( hHeap, a + 8, TRIGGER_UPDATE ), 1 );   // neighbour kept
+        P2PmsgHeap_Close ( hHeap );
+    }
+
+    TF_CASE("a sink that registers while ProcTriggers walks leaves the walk and the registry sound")
+    {
+        P2PmsgHANDLE  hHeap = P2PmsgHeap_CreateBSTRio ( uAddr, 2048, 1u << 20 );
+        ContSinkState st;
+        st.hHeap   = hHeap;
+        st.nArmNew = 256;
+        st.aNext   = 0x10000;
+        P2PmsgHeap_SetTriggerSink ( hHeap, &ContSink, &st );
+
+        const VBLaddr a = 0x3000;
+        P2PmsgHeap_CreateTrigger ( hHeap, a, hA, 0, TRIGGER_UPDATE, 0 );
+        P2PmsgHeap_CreateTrigger ( hHeap, a, hB, 0, TRIGGER_UPDATE, 0 );
+        //  Both UPDATE arms fire although the first sink call grew the registry
+        //  257-fold; the ACTIVE arm it appended is walked and, by mask, skipped.
+        TF_CHECK_EQ ( (int)P2PmsgHeap_ProcTriggers ( hHeap, a, TRIGGER_UPDATE ), 2 );
+        TF_CHECK_EQ ( st.nFired, 2 );
+
+        int nArmed = 0;
+        for ( int i = 0; i < 256; ++i )
+          nArmed += ( P2PmsgHeap_ProcTriggers ( hHeap, 0x10000 + i, TRIGGER_UPDATE ) == 1 );
+        TF_CHECK_EQ ( nArmed, 256 );
+        TF_CHECK_EQ ( (int)P2PmsgHeap_ProcTriggers ( hHeap, a, TRIGGER_ACTIVE ), 1 );
+
+        //  A DELETE pass after all that growth still finds and drops the address.
+        P2PmsgHeap_ProcTriggers ( hHeap, a, TRIGGER_DELETE );
+        TF_CHECK_EQ ( (int)P2PmsgHeap_ProcTriggers ( hHeap, a, TRIGGER_UPDATE | TRIGGER_ACTIVE ), 0 );
+        P2PmsgHeap_SetTriggerSink ( hHeap, nullptr, nullptr );
+        P2PmsgHeap_Close ( hHeap );
+    }
+
+    TF_CASE("the SYS heap's allocation registry: past the three cached slots, freed, torn down")
+    {
+        //  The first three blocks live in cached slots; the rest go to the
+        //  registry. Freeing every other block takes some from each, and Close
+        //  then frees whatever is left by walking the registry.
+        P2PmsgHANDLE         hSYS = P2PmsgHeap_CreateSYS ( uAddr, 0 );
+        std::vector<VBLaddr> oBlocks;
+        for ( int i = 0; i < 40; ++i )
+          oBlocks.push_back ( P2PmsgHeap_Alloc ( hSYS, VBLock_Item, 32 + i ) );
+        std::set<VBLaddr> oDistinct ( oBlocks.begin(), oBlocks.end() );
+        TF_CHECK_EQ ( (int)oDistinct.size(), 40 );
+        TF_CHECK ( oDistinct.count ( 0 ) == 0 );
+
+        //  Free asserts the block is Linked, which a structure sets when it
+        //  takes the block in; nothing has here, so set it as one would.
+        for ( size_t i = 0; i < oBlocks.size(); i += 2 )
+        {
+          VBLock *pVBLock = (VBLock *)P2PmsgHeap_Addr2Phys ( hSYS, oBlocks[i] );
+          pVBLock->oHdr.uVBLockDefs |= VBLock_Linked;
+          P2PmsgHeap_Free ( hSYS, oBlocks[i] );
+        }
+        int nAgain = 0;
+        for ( int i = 0; i < 20; ++i )
+          nAgain += ( P2PmsgHeap_Alloc ( hSYS, VBLock_Item, 48 ) != 0 );
+        TF_CHECK_EQ ( nAgain, 20 );
+        TF_CHECK_EQ ( (int)P2PmsgHeap_Close ( hSYS ), 0 );
+    }
+}
+
+#else   // !Msgcore_STATIC -- announce the skip rather than vanish
+
+static void Test_ContainerRegistries()
+{
+    TF_CASE("trigger and SYS allocation registries -- static link only, heap API is not exported")
+    {
+        TF_CHECK(true);
+    }
+}
+
+#endif  // Msgcore_STATIC
+
+static void Test_SplitRootPathScriptExtension()
+{
+    //  The splitter glues a ".pya"/".pys"/".pyw" component onto the one before
+    //  it ("Alpha" + ".py?" is one name). With NO component before it the
+    //  CList version called RemoveTail on an empty list: an ASSERT in Debug,
+    //  a null dereference in Release. Now the extension stands as its own
+    //  component. Compiled out for the parity run against the old build,
+    //  which this case would crash.
+#ifndef MSGCORE_TEST_OLD_PARITY
+    TF_CASE("a script extension with nothing before it is its own component")
+    {
+        CString        strRoot;
+        CList<CString> oItems;
+        TF_CHECK(P3Pmsg_SplitRootPath(L".Root.pya", strRoot, oItems));
+        TF_CHECK(strRoot == L"Root");
+        TF_CHECK(oItems.GetCount() == 1);
+        if (oItems.GetCount() == 1)
+            TF_CHECK(oItems.GetHead() == L".pya");
+    }
+#endif
+    TF_CASE("a script extension after a name is glued onto it")
+    {
+        CString        strRoot;
+        CList<CString> oItems;
+        TF_CHECK(P3Pmsg_SplitRootPath(L".Root.Alpha.pyw.Beta", strRoot, oItems));
+        TF_CHECK(oItems.GetCount() == 2);
+        if (oItems.GetCount() == 2)
+        {
+            TF_CHECK(oItems.GetHead() == L".Alpha.pyw");
+            TF_CHECK(oItems.GetTail() == L".Beta");
+        }
+    }
+    TF_CASE("a refused path leaves the caller's list as it was")
+    {
+        CString        strRoot;
+        CList<CString> oItems;
+        oItems.AddTail(CString(L"kept"));
+        TF_CHECK(!P3Pmsg_SplitRootPath(L"NoLeadingDot", strRoot, oItems));
+        TF_CHECK(oItems.GetCount() == 1);
+    }
+}
+
 void RunMsgcoreSuite()
 {
     if ( !NfRuns ( [] { Test_NameFilter(); } ) )
@@ -7885,4 +8114,6 @@ void RunMsgcoreSuite()
     Test_WireTrim();
     Test_ArenaGrowth();
     Test_SkeletonFastPath();
+    Test_ContainerRegistries();
+    Test_SplitRootPathScriptExtension();
 }

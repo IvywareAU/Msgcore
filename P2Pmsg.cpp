@@ -8760,15 +8760,18 @@ P3Pmsg__IsBareComponent ( const CString& strItemname )
 //               CString& strRootname
 //               Parsed root name
 //
-//               CList<CString>& oCListItems
+//               std::vector<CString>& oItems
 //               Parsed list of component names
 //
 //  Returns:     BOOL
 //               Success code
 //                 TRUE... OK
-Msgcore_EXT BOOL
-P3Pmsg_SplitRootPath ( LPCWSTR lpszObjectPath, CString& strRootname
-                     , CList<CString>& oCListItems )
+//  NOTES: Internal, not exported. The exported P3Pmsg_SplitRootPath below
+//         keeps its CList<CString> signature (its mangled name is pinned in
+//         tools/ci/exports-cxx-*.manifest) and forwards here.
+BOOL
+P3Pmsg_SplitRootPathV ( LPCWSTR lpszObjectPath, CString& strRootname
+                      , std::vector<CString>& oItems )
 {
     LPCWSTR lpszWorkingPath = lpszObjectPath;
     // Parse out the root name
@@ -8779,7 +8782,7 @@ P3Pmsg_SplitRootPath ( LPCWSTR lpszObjectPath, CString& strRootname
       strRootname += *lpszWorkingPath++;
 
     // Transition
-    oCListItems.RemoveAll();
+    oItems.clear();
     CString strItemname;
     if ( !isprint(lpszWorkingPath[0]) )
       return TRUE;
@@ -8825,12 +8828,19 @@ P3Pmsg_SplitRootPath ( LPCWSTR lpszObjectPath, CString& strRootname
 if(strItemname.CompareNoCase(L".pya")==0||
    strItemname.CompareNoCase(L".pys")==0||
    strItemname.CompareNoCase(L".pyw")==0  ){
-CString strLast=oCListItems.RemoveTail();
+//  Guarded: with no component before it (".Root.pya") the CList version
+//  called RemoveTail on an empty list, an ASSERT in Debug and a null
+//  dereference in Release; vector::back() there is undefined behaviour.
+//  With nothing to glue onto, the extension stands as its own component.
+if(!oItems.empty()){
+CString strLast=oItems.back();
+oItems.pop_back();
 strLast += strItemname;
 strItemname=strLast;
 }
+}
 //^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-      oCListItems.AddTail ( strItemname );
+      oItems.push_back ( strItemname );
       strItemname.Empty();
       if ( lpszWorkingPath[0] )
         strItemname = *lpszWorkingPath++;
@@ -8853,7 +8863,40 @@ strItemname=strLast;
     //  here. So the drop was protecting a round-trip that could not happen,
     //  and keeping the component is what makes one.
     if ( P3Pmsg__IsBareComponent(strItemname) )
-      oCListItems.AddTail ( strItemname );
+      oItems.push_back ( strItemname );
+    return TRUE;
+}
+
+//
+//  Exported form of P3Pmsg_SplitRootPathV, kept for its ABI
+//  NOTES: The signature (and so the mangled name pinned in
+//         tools/ci/exports-cxx-*.manifest) is unchanged; the parse is
+//         P3Pmsg_SplitRootPathV's, copied into the caller's CList.
+//
+//  Parameters:  LPCWSTR lpszObjectPath
+//               Full P3PmsgObject path
+//
+//               CString& strRootname
+//               Parsed root name
+//
+//               CList<CString>& oCListItems
+//               Parsed list of component names
+//
+//  Returns:     BOOL
+//               Success code
+//                 TRUE... OK
+Msgcore_EXT BOOL
+P3Pmsg_SplitRootPath ( LPCWSTR lpszObjectPath, CString& strRootname
+                     , CList<CString>& oCListItems )
+{
+    std::vector<CString> oItems;
+    //  A refused path leaves the caller's list untouched, as it always has:
+    //  the only FALSE return comes before the parse clears anything.
+    if ( !P3Pmsg_SplitRootPathV ( lpszObjectPath, strRootname, oItems ) )
+      return FALSE;
+    oCListItems.RemoveAll();
+    for ( const CString& strItem : oItems )
+      oCListItems.AddTail ( strItem );
     return TRUE;
 }
 //
