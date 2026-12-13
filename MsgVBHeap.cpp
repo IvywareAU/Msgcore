@@ -803,7 +803,7 @@ typedef struct tagSTrigger
     LPARAM         lParam;             // LPARAM for notification
 } STrigger;
 //  Runtime-only registries (never persisted), std containers since the MFC
-//  CList/CMap substitution (MFC_COLLECTIONS_PLAN.md, Phase 2).
+//  CList/CMap substitution (Phase 2 of the MFC -> std substitution plan).
 //  NOTES: RegTriggers is a std::list, not a vector, on purpose. ProcTriggers
 //         calls the headless sink synchronously while it walks the list, and a
 //         sink may register another trigger on the same address. A list keeps
@@ -5939,7 +5939,7 @@ P2PmsgHeap_DropTriggers ( P2PmsgHANDLE hVBList, HWND hWnd, UINT nTriggerTypeMask
       // Drop trigger if no registrations exist
       // NOTES: erase() hands back the next entry, so dropping the current one
       //        mid-walk is safe -- the case the Linux shim's CMap once got
-      //        wrong (MFC_COLLECTIONS_PLAN.md §4).
+      //        wrong (the MFC -> std substitution plan, §4).
       if ( oRegTriggers.empty() )
         itReg = pTriggerMap->erase ( itReg );
       else

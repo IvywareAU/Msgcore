@@ -8766,12 +8766,14 @@ P3Pmsg__IsBareComponent ( const CString& strItemname )
 //  Returns:     BOOL
 //               Success code
 //                 TRUE... OK
-//  NOTES: Internal, not exported. The exported P3Pmsg_SplitRootPath below
-//         keeps its CList<CString> signature (its mangled name is pinned in
-//         tools/ci/exports-cxx-*.manifest) and forwards here.
-BOOL
-P3Pmsg_SplitRootPathV ( LPCWSTR lpszObjectPath, CString& strRootname
-                      , std::vector<CString>& oItems )
+//  NOTES: Exported. Took a CList<CString>& until Phase 3 of the MFC -> std
+//         substitution, which changed the signature (and the mangled name in
+//         tools/ci/exports-cxx-*.manifest); the CList wrapper is gone.
+//       : A refused path leaves oItems untouched: the only FALSE return comes
+//         before the parse clears anything.
+Msgcore_EXT BOOL
+P3Pmsg_SplitRootPath ( LPCWSTR lpszObjectPath, CString& strRootname
+                     , std::vector<CString>& oItems )
 {
     LPCWSTR lpszWorkingPath = lpszObjectPath;
     // Parse out the root name
@@ -8867,38 +8869,6 @@ strItemname=strLast;
     return TRUE;
 }
 
-//
-//  Exported form of P3Pmsg_SplitRootPathV, kept for its ABI
-//  NOTES: The signature (and so the mangled name pinned in
-//         tools/ci/exports-cxx-*.manifest) is unchanged; the parse is
-//         P3Pmsg_SplitRootPathV's, copied into the caller's CList.
-//
-//  Parameters:  LPCWSTR lpszObjectPath
-//               Full P3PmsgObject path
-//
-//               CString& strRootname
-//               Parsed root name
-//
-//               CList<CString>& oCListItems
-//               Parsed list of component names
-//
-//  Returns:     BOOL
-//               Success code
-//                 TRUE... OK
-Msgcore_EXT BOOL
-P3Pmsg_SplitRootPath ( LPCWSTR lpszObjectPath, CString& strRootname
-                     , CList<CString>& oCListItems )
-{
-    std::vector<CString> oItems;
-    //  A refused path leaves the caller's list untouched, as it always has:
-    //  the only FALSE return comes before the parse clears anything.
-    if ( !P3Pmsg_SplitRootPathV ( lpszObjectPath, strRootname, oItems ) )
-      return FALSE;
-    oCListItems.RemoveAll();
-    for ( const CString& strItem : oItems )
-      oCListItems.AddTail ( strItem );
-    return TRUE;
-}
 //
 //  Formats diagnostic message
 //

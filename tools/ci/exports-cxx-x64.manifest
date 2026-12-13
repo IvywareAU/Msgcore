@@ -610,7 +610,7 @@
 ?P3Pmsg_IsValidItemname@@YAHPEB_WPEA_W@Z
 ?P3Pmsg_SelectObject@@YA?AVP3PmsgObject@@PEBV1@PEB_W@Z
 ?P3Pmsg_SetTStamp@@YA_JAEBVP3PmsgField@@_JH@Z
-?P3Pmsg_SplitRootPath@@YAHPEB_WAEAV?$CStringT@_WV?$StrTraitMFC_DLL@_WV?$ChTraitsCRT@_W@ATL@@@@@ATL@@AEAV?$CList@V?$CStringT@_WV?$StrTraitMFC_DLL@_WV?$ChTraitsCRT@_W@ATL@@@@@ATL@@AEBV12@@@@Z
+?P3Pmsg_SplitRootPath@@YAHPEB_WAEAV?$CStringT@_WV?$StrTraitMFC_DLL@_WV?$ChTraitsCRT@_W@ATL@@@@@ATL@@AEAV?$vector@V?$CStringT@_WV?$StrTraitMFC_DLL@_WV?$ChTraitsCRT@_W@ATL@@@@@ATL@@V?$allocator@V?$CStringT@_WV?$StrTraitMFC_DLL@_WV?$ChTraitsCRT@_W@ATL@@@@@ATL@@@std@@@std@@@Z
 ?P3PmsgData_var@@YAHPEAX_KAEAV_variant_t@@@Z
 ?P3PmsgField_SERIALISE@@YAAEAVP3PmsgField@@AEAV1@PEB_WAEBVP3PmsgData@@H1@Z
 ?P3PmsgObject_IsCommon@@YAHPEBVP3PmsgObject@@0@Z

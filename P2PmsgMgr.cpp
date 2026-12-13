@@ -880,10 +880,6 @@ P2PmsgMgr::Path2Object ( LPCWSTR lpszObjectPath )
 //
 //  Returns:     P3PmsgObject
 //               Retrieved object, IsEmpty flags failed search
-BOOL                                   // P2Pmsg.cpp; internal, not exported
-P3Pmsg_SplitRootPathV ( LPCWSTR lpszObjectPath, CString& strRootname
-                      , std::vector<CString>& oItems );
-
 P3PmsgObject
 P2PmsgMgr::RootPath2Object ( LPCWSTR lpszObjectPath )
 {
@@ -921,7 +917,7 @@ P2PmsgMgr::RootPath2Object ( LPCWSTR lpszObjectPath )
       //  A missing descendant already throws here ("Path to object does not
       //  exist"); a path that is not a path is at least as much the caller's
       //  error, and void is reserved for a search that ran and found nothing.
-      if ( !P3Pmsg_SplitRootPathV ( lpszObjectPath, strRoot, oItems ) )
+      if ( !P3Pmsg_SplitRootPath ( lpszObjectPath, strRoot, oItems ) )
         EVERR->MODULE
              //  L"%ls", never the path as the format itself -- refer the note
              //  on the throw below.

@@ -55,6 +55,26 @@
 #include <vector>                    // Test_SkeletonFastPath (M7)
 #include <set>                       // Test_ContainerRegistries
 
+//  The path splitter, as every case below calls it. Its item list is a
+//  std::vector<CString> since Phase 3 of the MFC -> std substitution; the
+//  parity run against an older build (MSGCORE_TEST_OLD_PARITY) calls the
+//  CList<CString> form that build exports and copies the items across.
+static BOOL SplitRootPath(LPCWSTR lpszPath, CString& strRoot, std::vector<CString>& oItems)
+{
+#ifdef MSGCORE_TEST_OLD_PARITY
+    CList<CString> oCList;
+    for (const CString& str : oItems)
+        oCList.AddTail(str);
+    const BOOL bOK = P3Pmsg_SplitRootPath(lpszPath, strRoot, oCList);
+    oItems.clear();
+    for (POSITION pos = oCList.GetHeadPosition(); pos; )
+        oItems.push_back(oCList.GetNext(pos));
+    return bOK;
+#else
+    return P3Pmsg_SplitRootPath(lpszPath, strRoot, oItems);
+#endif
+}
+
 using namespace std;
 
 // ---------------------------------------------------------------------------
@@ -1659,28 +1679,28 @@ static void Test_RootPath()
         mgr.r_Desc() += P3PmsgField(L"Alpha");
 
         CString        strRoot;
-        CList<CString> oItems;
+        std::vector<CString> oItems;
 
-        TF_CHECK(P3Pmsg_SplitRootPath(L".Root", strRoot, oItems));
+        TF_CHECK(SplitRootPath(L".Root", strRoot, oItems));
         TF_CHECK(strRoot == L"Root");
-        TF_CHECK(oItems.GetCount() == 0);
+        TF_CHECK((int)oItems.size() == 0);
 
-        TF_CHECK(!P3Pmsg_SplitRootPath(L"Root.Alpha", strRoot, oItems));
+        TF_CHECK(!SplitRootPath(L"Root.Alpha", strRoot, oItems));
 
         //  A trailing '.' is a component now, and it names the descendant
         //  collection -- so is a doubled one, part way along (§15).
-        TF_CHECK(P3Pmsg_SplitRootPath(L".Root.", strRoot, oItems));
-        TF_CHECK(oItems.GetCount() == 1);
-        if (oItems.GetCount() == 1)
-            TF_CHECK(oItems.GetTail() == L".");
+        TF_CHECK(SplitRootPath(L".Root.", strRoot, oItems));
+        TF_CHECK((int)oItems.size() == 1);
+        if ((int)oItems.size() == 1)
+            TF_CHECK(oItems.back() == L".");
 
-        TF_CHECK(P3Pmsg_SplitRootPath(L".Root..Alpha", strRoot, oItems));
-        TF_CHECK(oItems.GetCount() == 2);
+        TF_CHECK(SplitRootPath(L".Root..Alpha", strRoot, oItems));
+        TF_CHECK((int)oItems.size() == 2);
 
         //  A trailing '^' is not dropped either, and that was the first of
         //  these to change.
-        TF_CHECK(P3Pmsg_SplitRootPath(L".Root.Alpha^", strRoot, oItems));
-        TF_CHECK(oItems.GetCount() == 2);
+        TF_CHECK(SplitRootPath(L".Root.Alpha^", strRoot, oItems));
+        TF_CHECK((int)oItems.size() == 2);
     }
 
     //  '^' is a delimiter, and it is the only one that carries no name of its
@@ -1693,36 +1713,36 @@ static void Test_RootPath()
     TF_CASE("'^' after '@' or '.' stays in the same component")
     {
         CString        strRoot;
-        CList<CString> oItems;
+        std::vector<CString> oItems;
 
-        TF_CHECK(P3Pmsg_SplitRootPath(L".Root.Alpha@^Tag", strRoot, oItems));
-        TF_CHECK(oItems.GetCount() == 2);
-        if (oItems.GetCount() == 2)
-            TF_CHECK(oItems.GetTail() == L"@^Tag");
+        TF_CHECK(SplitRootPath(L".Root.Alpha@^Tag", strRoot, oItems));
+        TF_CHECK((int)oItems.size() == 2);
+        if ((int)oItems.size() == 2)
+            TF_CHECK(oItems.back() == L"@^Tag");
 
         //  Pushes nest, so the delimiter repeats and all of it is one step.
-        TF_CHECK(P3Pmsg_SplitRootPath(L".Root.Alpha@^^Tag", strRoot, oItems));
-        TF_CHECK(oItems.GetCount() == 2);
-        if (oItems.GetCount() == 2)
-            TF_CHECK(oItems.GetTail() == L"@^^Tag");
+        TF_CHECK(SplitRootPath(L".Root.Alpha@^^Tag", strRoot, oItems));
+        TF_CHECK((int)oItems.size() == 2);
+        if ((int)oItems.size() == 2)
+            TF_CHECK(oItems.back() == L"@^^Tag");
 
         //  The descendant collection reads the same way ...
-        TF_CHECK(P3Pmsg_SplitRootPath(L".Root.Alpha.^Kid", strRoot, oItems));
-        TF_CHECK(oItems.GetCount() == 2);
-        if (oItems.GetCount() == 2)
-            TF_CHECK(oItems.GetTail() == L".^Kid");
+        TF_CHECK(SplitRootPath(L".Root.Alpha.^Kid", strRoot, oItems));
+        TF_CHECK((int)oItems.size() == 2);
+        if ((int)oItems.size() == 2)
+            TF_CHECK(oItems.back() == L".^Kid");
 
         //  ... and so does a '^' qualifying another '^', which used to be two
         //  components that happened to walk to the same place.
-        TF_CHECK(P3Pmsg_SplitRootPath(L".Root.Alpha^^", strRoot, oItems));
-        TF_CHECK(oItems.GetCount() == 2);
-        if (oItems.GetCount() == 2)
-            TF_CHECK(oItems.GetTail() == L"^^");
+        TF_CHECK(SplitRootPath(L".Root.Alpha^^", strRoot, oItems));
+        TF_CHECK((int)oItems.size() == 2);
+        if ((int)oItems.size() == 2)
+            TF_CHECK(oItems.back() == L"^^");
 
         //  A '^' that follows a NAME still ends the component: the attribute
         //  Tag has a stack of its own, and asking for it is a second step.
-        TF_CHECK(P3Pmsg_SplitRootPath(L".Root.Alpha@Tag^", strRoot, oItems));
-        TF_CHECK(oItems.GetCount() == 3);
+        TF_CHECK(SplitRootPath(L".Root.Alpha@Tag^", strRoot, oItems));
+        TF_CHECK((int)oItems.size() == 3);
     }
 
     //  The splitter's verdict is the point of the call, and RootPath2Object
@@ -1987,11 +2007,11 @@ static void Test_AttrCollectionPath()
         //  P3Pmsg_SplitRootPath used to drop a trailing '@' and hand back the
         //  components for ".Store.BHP", so the root path answered BHP.
         CString        strRoot;
-        CList<CString> oItems;
-        TF_CHECK(P3Pmsg_SplitRootPath(L".Store.BHP@", strRoot, oItems));
-        TF_CHECK(oItems.GetCount() == 2);
-        if (oItems.GetCount() == 2)
-            TF_CHECK(oItems.GetTail() == L"@");
+        std::vector<CString> oItems;
+        TF_CHECK(SplitRootPath(L".Store.BHP@", strRoot, oItems));
+        TF_CHECK((int)oItems.size() == 2);
+        if ((int)oItems.size() == 2)
+            TF_CHECK(oItems.back() == L"@");
 
         P3PmsgObject oViaRoot = mgr.RootPath2Object(L".Store.BHP@");
         TF_CHECK(!oViaRoot.IsVoid());
@@ -4489,28 +4509,27 @@ static void Test_BareAttrComponent()
     TF_CASE("a bare '@' splits as a component part way along a path")
     {
         CString        strRoot;
-        CList<CString> oItems;
+        std::vector<CString> oItems;
 
-        TF_CHECK(P3Pmsg_SplitRootPath(L".Root.Item@.Tag", strRoot, oItems));
-        TF_CHECK(oItems.GetCount() == 3);
-        if (oItems.GetCount() == 3)
+        TF_CHECK(SplitRootPath(L".Root.Item@.Tag", strRoot, oItems));
+        TF_CHECK((int)oItems.size() == 3);
+        if ((int)oItems.size() == 3)
         {
-            POSITION pos = oItems.GetHeadPosition();
-            TF_CHECK(oItems.GetNext(pos) == L".Item");
-            TF_CHECK(oItems.GetNext(pos) == L"@");
-            TF_CHECK(oItems.GetNext(pos) == L".Tag");
+            TF_CHECK(oItems[0] == L".Item");
+            TF_CHECK(oItems[1] == L"@");
+            TF_CHECK(oItems[2] == L".Tag");
         }
 
         //  At the end it still splits the way §12 made it.
-        TF_CHECK(P3Pmsg_SplitRootPath(L".Root.Item@", strRoot, oItems));
-        TF_CHECK(oItems.GetCount() == 2);
+        TF_CHECK(SplitRootPath(L".Root.Item@", strRoot, oItems));
+        TF_CHECK((int)oItems.size() == 2);
 
         //  A lone DESCENDANT delimiter was an empty name and stayed malformed
         //  until §15 finished the rule; both of these are components now.
-        TF_CHECK(P3Pmsg_SplitRootPath(L".Root.Item..Tag", strRoot, oItems));
-        TF_CHECK(oItems.GetCount() == 3);
-        TF_CHECK(P3Pmsg_SplitRootPath(L".Root.Item.@Tag", strRoot, oItems));
-        TF_CHECK(oItems.GetCount() == 3);
+        TF_CHECK(SplitRootPath(L".Root.Item..Tag", strRoot, oItems));
+        TF_CHECK((int)oItems.size() == 3);
+        TF_CHECK(SplitRootPath(L".Root.Item.@Tag", strRoot, oItems));
+        TF_CHECK((int)oItems.size() == 3);
     }
 
     //  And it answers the same object the short spelling does. "@Tag" carries
@@ -7825,7 +7844,7 @@ static void Test_NameFilter()
 
 // ---------------------------------------------------------------------------
 //  The runtime registries the MFC -> std substitution rewrote
-//  (MFC_COLLECTIONS_PLAN.md, Phase 2): the trigger map and its per-address
+//  (Phase 2 of the MFC -> std substitution plan): the trigger map and its per-address
 //  lists, the SYS heap's allocation registry, and the path splitter's
 //  component list.
 //
@@ -8021,33 +8040,33 @@ static void Test_SplitRootPathScriptExtension()
     TF_CASE("a script extension with nothing before it is its own component")
     {
         CString        strRoot;
-        CList<CString> oItems;
-        TF_CHECK(P3Pmsg_SplitRootPath(L".Root.pya", strRoot, oItems));
+        std::vector<CString> oItems;
+        TF_CHECK(SplitRootPath(L".Root.pya", strRoot, oItems));
         TF_CHECK(strRoot == L"Root");
-        TF_CHECK(oItems.GetCount() == 1);
-        if (oItems.GetCount() == 1)
-            TF_CHECK(oItems.GetHead() == L".pya");
+        TF_CHECK((int)oItems.size() == 1);
+        if ((int)oItems.size() == 1)
+            TF_CHECK(oItems.front() == L".pya");
     }
 #endif
     TF_CASE("a script extension after a name is glued onto it")
     {
         CString        strRoot;
-        CList<CString> oItems;
-        TF_CHECK(P3Pmsg_SplitRootPath(L".Root.Alpha.pyw.Beta", strRoot, oItems));
-        TF_CHECK(oItems.GetCount() == 2);
-        if (oItems.GetCount() == 2)
+        std::vector<CString> oItems;
+        TF_CHECK(SplitRootPath(L".Root.Alpha.pyw.Beta", strRoot, oItems));
+        TF_CHECK((int)oItems.size() == 2);
+        if ((int)oItems.size() == 2)
         {
-            TF_CHECK(oItems.GetHead() == L".Alpha.pyw");
-            TF_CHECK(oItems.GetTail() == L".Beta");
+            TF_CHECK(oItems.front() == L".Alpha.pyw");
+            TF_CHECK(oItems.back() == L".Beta");
         }
     }
     TF_CASE("a refused path leaves the caller's list as it was")
     {
         CString        strRoot;
-        CList<CString> oItems;
-        oItems.AddTail(CString(L"kept"));
-        TF_CHECK(!P3Pmsg_SplitRootPath(L"NoLeadingDot", strRoot, oItems));
-        TF_CHECK(oItems.GetCount() == 1);
+        std::vector<CString> oItems;
+        oItems.push_back(CString(L"kept"));
+        TF_CHECK(!SplitRootPath(L"NoLeadingDot", strRoot, oItems));
+        TF_CHECK((int)oItems.size() == 1);
     }
 }
 

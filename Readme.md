@@ -475,7 +475,8 @@ Msgcore\
 On Windows `platform.h` is pure pass-through: WinSock2, ws2tcpip, mswsock, windows.h and
 atlstr, in an order that header enforces. It earns its keep on the Linux port, where the
 same include routes to the shim implementations and `mfcshim.h` supplies the `CObject` /
-`CList` / `CMap` / `CString` / `ASSERT` subset the legacy sources expect.
+`CString` / `ASSERT` subset the legacy sources expect (no `CList` / `CMap`: the sources
+use std containers since the MFC -> std substitution).
 
 Nothing has to be configured for this. A quoted include resolves relative to `stdafx.h`
 first, so `"Platform/..."` resolves with no `-I`: `Msgcore(2026).vcxproj` carries no

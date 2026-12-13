@@ -18,6 +18,8 @@
 //
 #pragma once
 
+#include <vector>   // P3Pmsg_SplitRootPath's item list - before DEBUG_NEW rewrites new
+
 #ifndef NO_DEBUG_NEW
 #define new DEBUG_NEW
 #endif
@@ -1163,9 +1165,11 @@ P3Pmsg_SelectObject ( const P3PmsgObject *pObject, LPCWSTR lpszObjectPath );
 
 Msgcore_EXT BOOL
 P3Pmsg_IsPathDelimiter ( LPCWSTR lpszObjectPath );
+//  NOTES: std::vector<CString>& since the MFC -> std substitution (Phase 3);
+//         it was CList<CString>&, an ABI change to this export
 Msgcore_EXT BOOL
 P3Pmsg_SplitRootPath ( LPCWSTR lpszObjectPath, CString& strRoot
-                     , CList<CString>& oCListItems );
+                     , std::vector<CString>& oItems );
 Msgcore_EXT int
 P3Pmsg_fwprintf ( FILE *fd, LPCWSTR lpszFormat, ... );
 

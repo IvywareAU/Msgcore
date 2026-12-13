@@ -27,7 +27,7 @@ cd win-compat
 fwd() { printf '#pragma once\n#include "%s"\n' "$1" > "$2"; }
 empty() { printf '#pragma once\n' > "$1"; }
 
-# --- MFC -> mfcshim.h (CObject/CList/CMap/CString/ASSERT) ---
+# --- MFC -> mfcshim.h (CObject/CString/ASSERT) ---
 for h in afx.h afxwin.h afxext.h afxole.h afxdisp.h afxodlgs.h afxcmn.h afxdlgs.h \
          afxmt.h AfxMt.h afxtempl.h AfxTempl.h afxcoll.h afxstr.h; do
   fwd "../mfcshim.h" "$h"

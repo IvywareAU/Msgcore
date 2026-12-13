@@ -18,14 +18,15 @@
 //  Part of the Msgcore + Targetcore Linux port (see the Linux port plan §4.3).
 //
 //  The two libraries use MFC narrowly: CObject + DECLARE/IMPLEMENT_DYNCREATE (on
-//  P2PeerConPlc), CList/CMap/CListP2PeerMsg, CString, ASSERT/VERIFY/AfxCheckMemory/
+//  P2PeerConPlc), CString, ASSERT/VERIFY/AfxCheckMemory/
 //  DEBUG_NEW. On _WIN32 real MFC is used and this shim is skipped, so both DLLs stay
 //  MFC extension DLLs (no consumer disruption). On Linux the shim supplies façades
 //  over std:: containers and assert().
 //
 //  Phase status: Windows side = skip (real MFC). Linux side is a Phase-1 deliverable;
-//  the CObject/CRuntimeClass and CList/CMap façades are declared here as scaffold and
-//  fleshed out once the used member set is inventoried from the legacy call sites.
+//  the CObject/CRuntimeClass façades are declared here as scaffold and fleshed out
+//  once the used member set is inventoried from the legacy call sites. (CList/CMap
+//  were too, until the MFC -> std substitution removed every use - see below.)
 //
 #pragma once
 
@@ -35,7 +36,7 @@
   #include <cassert>
   #include <list>
   #include <vector>
-  #include <unordered_map>
+  #include <unordered_map>  // no shim user left; kept for files that got it from here
   #include <ctime>
   #include <mutex>          // CMutex -> std::recursive_mutex
   #include "p2pstr.h"
@@ -193,138 +194,11 @@
       return &app;
   }
 
-  //  CList<T> façade over an intrusive doubly-linked list (the Linux port plan §4.3),
-  //  implementing the MFC POSITION-cursor idiom the compiled set uses. POSITION is a
-  //  node pointer (opaque); a null POSITION means "past the end" — matching MFC, where
-  //  GetNext returns the current element and advances the cursor. Member set
-  //  inventoried from the call sites (GetNext/GetHeadPosition/AddTail/RemoveAt/...).
-  //
-  //  NB: a linked list (not a vector) is required for correctness. MFC's contract is
-  //  that removing one node leaves every OTHER POSITION valid, which the teardown
-  //  loops rely on (save posCur, GetNext to advance, RemoveAt(posCur)). A vector
-  //  backing shifted indices on erase, so an already-advanced cursor over-ran the
-  //  shrunken storage (std::vector::operator[] OOB) once a list held >1 element and
-  //  removed during iteration — e.g. CloseP2PmsgHub draining m_oCListP2PmsgCon.
-  template <class T, class ARG = const T&>
-  class CList {
-      struct Node { T val; Node* prev; Node* next; };
-      Node*       m_head = nullptr;
-      Node*       m_tail = nullptr;
-      std::size_t m_n    = 0;
-      static POSITION mk(Node* n)    { return reinterpret_cast<POSITION>(n); }
-      static Node*    nd(POSITION p) { return reinterpret_cast<Node*>(p); }
-      void copyFrom(const CList& o)  { for (Node* n = o.m_head; n; n = n->next) AddTail(n->val); }
-  public:
-      CList() = default;
-      CList(const CList& o)            { copyFrom(o); }             // deep copy (nodes, not pointees)
-      CList& operator=(const CList& o) { if (this != &o) { RemoveAll(); copyFrom(o); } return *this; }
-      ~CList()                         { RemoveAll(); }
-
-      int  GetCount() const { return (int)m_n; }
-      int  GetSize()  const { return (int)m_n; }
-      bool IsEmpty()  const { return m_n == 0; }
-      void RemoveAll()      { Node* n = m_head; while (n) { Node* x = n->next; delete n; n = x; }
-                              m_head = m_tail = nullptr; m_n = 0; }
-
-      POSITION GetHeadPosition() const { return mk(m_head); }
-      POSITION GetTailPosition() const { return mk(m_tail); }
-
-      //  FindIndex(n): the POSITION of the n-th element, or NULL when n is out of range.
-      //  MFC's contract, and O(n) there too - it walks. Added when P2Pwin32.cpp's hub-teardown
-      //  loop started re-deriving its cursor from an index each pass (the fix for holding a
-      //  POSITION across Destroy()/Drop()), which is a call site the shim's original inventory
-      //  predates. Found by building the current Targetcore on Linux for the PHP hub note's
-      //  P6 MSCS leg; nothing else in the compiled set uses it yet.
-      POSITION FindIndex(INT_PTR nIndex) const {
-          if (nIndex < 0 || (std::size_t)nIndex >= m_n) return nullptr;
-          Node* n = m_head;
-          for (INT_PTR i = 0; i < nIndex && n; ++i) n = n->next;
-          return mk(n);
-      }
-
-      T& GetNext(POSITION& p) { Node* n = nd(p); p = mk(n->next); return n->val; }
-      T& GetPrev(POSITION& p) { Node* n = nd(p); p = mk(n->prev); return n->val; }
-      //  MFC's const overloads: walking a const list (P2Peer.cpp's domain check) is legal
-      //  there; GCC only let the non-const call through under -fpermissive.
-      const T& GetNext(POSITION& p) const { const Node* n = nd(p); p = mk(n->next); return n->val; }
-      const T& GetPrev(POSITION& p) const { const Node* n = nd(p); p = mk(n->prev); return n->val; }
-      T& GetHead() { return m_head->val; }
-      T& GetTail() { return m_tail->val; }
-      //  GetAt(pos): element at the cursor WITHOUT advancing (MFC).
-      T& GetAt(POSITION p)             { return nd(p)->val; }
-      const T& GetAt(POSITION p) const { return nd(p)->val; }
-
-      POSITION AddTail(ARG x) { Node* n = new Node{ x, m_tail, nullptr };
-          if (m_tail) m_tail->next = n; else m_head = n; m_tail = n; ++m_n; return mk(n); }
-      POSITION AddHead(ARG x) { Node* n = new Node{ x, nullptr, m_head };
-          if (m_head) m_head->prev = n; else m_tail = n; m_head = n; ++m_n; return mk(n); }
-      //  MFC RemoveHead/RemoveTail RETURN the removed element (callers assign it).
-      T RemoveHead() { Node* n = m_head; T v = n->val; m_head = n->next;
-          if (m_head) m_head->prev = nullptr; else m_tail = nullptr; delete n; --m_n; return v; }
-      T RemoveTail() { Node* n = m_tail; T v = n->val; m_tail = n->prev;
-          if (m_tail) m_tail->next = nullptr; else m_head = nullptr; delete n; --m_n; return v; }
-      void RemoveAt(POSITION p) { Node* n = nd(p);
-          if (n->prev) n->prev->next = n->next; else m_head = n->next;
-          if (n->next) n->next->prev = n->prev; else m_tail = n->prev;
-          delete n; --m_n; }
-      POSITION InsertAfter(POSITION p, ARG x) { if (!p) return AddHead(x);
-          Node* a = nd(p);
-          Node* n = new Node{ x, a, a->next };
-          if (a->next) a->next->prev = n; else m_tail = n; a->next = n; ++m_n; return mk(n); }
-  };
-
-  //  CMap<K,AK,V,AV> façade (hub/thread maps, trigger/alloc registries).
-  //  Lookup/SetAt/RemoveKey/GetCount plus the MFC POSITION iteration
-  //  (GetStartPosition/GetNextAssoc). An unordered_map indexes intrusive nodes, and
-  //  the nodes are chained in insertion order for iteration. POSITION is a node
-  //  pointer (opaque), as in CList above.
-  //
-  //  NB: nodes, not an index into a key vector. MFC's contract is that GetNextAssoc
-  //  advances the cursor BEFORE returning the entry, so RemoveKey on the key just
-  //  returned leaves the cursor valid. MsgVBHeap's P2PmsgHeap_DropTriggers(hWnd) relies
-  //  on that: it drops a trigger list's key once the list empties, in the middle of the
-  //  walk. The earlier vector backing erased from the vector, which shifted later keys
-  //  down one. The next key was then skipped (its registrations survived the drop), and
-  //  removing the second-to-last key left the cursor one past the end, where it read
-  //  out of bounds (std::vector::operator[]). Removing any OTHER key mid-walk is
-  //  undefined in MFC too. Unlinking a node is O(1) (the vector erase was O(n)).
-  template <class K, class AK, class V, class AV>
-  class CMap {
-      struct Node { K key; V val; Node* prev; Node* next; };
-      std::unordered_map<K, Node*> m_m;
-      Node* m_head = nullptr;
-      Node* m_tail = nullptr;
-      static POSITION mk(Node* n)    { return reinterpret_cast<POSITION>(n); }
-      static Node*    nd(POSITION p) { return reinterpret_cast<Node*>(p); }
-      void copyFrom(const CMap& o)   { for (Node* n = o.m_head; n; n = n->next) SetAt(n->key, n->val); }
-  public:
-      CMap() = default;
-      CMap(const CMap& o)            { copyFrom(o); }               // deep copy (nodes, not pointees)
-      CMap& operator=(const CMap& o) { if (this != &o) { RemoveAll(); copyFrom(o); } return *this; }
-      ~CMap()                        { RemoveAll(); }
-
-      int  GetCount() const { return (int)m_m.size(); }
-      int  GetSize()  const { return (int)m_m.size(); }
-      bool IsEmpty()  const { return m_m.empty(); }
-      void RemoveAll()      { Node* n = m_head; while (n) { Node* x = n->next; delete n; n = x; }
-                              m_head = m_tail = nullptr; m_m.clear(); }
-      void SetAt(AK key, AV val) {
-          auto it = m_m.find(key);
-          if (it != m_m.end()) { it->second->val = val; return; }
-          Node* n = new Node{ key, val, m_tail, nullptr };
-          if (m_tail) m_tail->next = n; else m_head = n; m_tail = n;
-          m_m.emplace(n->key, n); }
-      bool Lookup(AK key, V& out) const {
-          auto it = m_m.find(key); if (it == m_m.end()) return false; out = it->second->val; return true; }
-      bool RemoveKey(AK key) {
-          auto it = m_m.find(key); if (it == m_m.end()) return false;
-          Node* n = it->second; m_m.erase(it);
-          if (n->prev) n->prev->next = n->next; else m_head = n->next;
-          if (n->next) n->next->prev = n->prev; else m_tail = n->prev;
-          delete n; return true; }
-      POSITION GetStartPosition() const { return mk(m_head); }
-      void GetNextAssoc(POSITION& p, K& key, V& val) const {
-          const Node* n = nd(p); p = mk(n->next); key = n->key; val = n->val; }
-  };
+  //  No CList or CMap. The façades that stood here (an intrusive doubly-linked
+  //  list behind the POSITION cursor, and an unordered_map over insertion-ordered
+  //  nodes) went with Phase 3 of the MFC -> std substitution
+  //  plan: Msgcore and Targetcore use std containers, and
+  //  nothing else in MSCS that builds on Linux used either. POSITION itself is
+  //  still p2ptypes.h's, for MsgList/MsgVect's cursor.
 
 #endif // _WIN32
