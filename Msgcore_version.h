@@ -46,6 +46,41 @@
 //  Component version. MAJOR.MINOR.PATCH is the released identity; BUILD is
 //  reserved for a CI build counter and is 0 for a hand-built binary.
 //
+//  4.1.0.0, a MINOR on 4.0.1. Released with Targetcore 3.16.0. The flat C ABI
+//  is unchanged (285 exports), as are VBListHANDLE's layout, the image format
+//  and saved files. ONE C++ EXPORT CHANGED: P3Pmsg_SplitRootPath takes
+//  std::vector<CString>& where it took CList<CString>& (mangled name updated in
+//  both exports-cxx manifests); a C++ caller of it must change and rebuild.
+//
+//  MFC COLLECTIONS -> STANDARD CONTAINERS. The heap's trigger registry is
+//  std::unordered_map<VBLaddr, std::list<STrigger>>, the inode generations a
+//  std::unordered_map, and the SYS allocation registry (every block past the
+//  three cached slots, touched on every SYS allocation and free) a hash set in
+//  one std::vector: linear probing, power-of-two capacity from 16, load at most
+//  3/4, Fibonacci hashing, deletion by backward shift, so insert and erase
+//  allocate nothing. A plain std::unordered_set had made list_append and
+//  list_fill_drophead 8-10% slower on Windows; this set is not. The path
+//  splitter is std::vector and RootPath2Object uses it directly. The unused
+//  CListP2PmsgMgr typedef is gone. Platform/mfcshim.h no longer supplies CList
+//  or CMap: nothing in Msgcore or Targetcore 3.16.0 uses them, so on Linux a
+//  Targetcore older than 3.16.0 does not build against this release.
+//
+//  FIXED: ".Root.pya" (a .pya/.pys/.pyw component with nothing before it)
+//  called RemoveTail on an empty CList - ASSERT in Debug, null dereference in
+//  Release; it now yields ".pya" as its own component. On Linux, the shim's
+//  CMap skipped a key when the key just returned was removed mid-walk, so
+//  P2PmsgHeap_DropTriggers(hWnd) could leave registrations behind; the registry
+//  is no longer a CMap.
+//
+//  Gates: Windows VS 2026 x64 suite static 317/1911, dll 281/1500;
+//  check_exports 285 flat / 776 mangled on x64 and Win32; a 200 x 20,000 op
+//  fuzz of the set against std::unordered_set. With Targetcore 3.16.0:
+//  MscsUnitTests on Windows and Ubuntu (1292 checks), TSan on Ubuntu 0 reports,
+//  and a container bake-off on both platforms, in which the five heap-registry
+//  cases were faster than 4.0.1 in all three code placements tested.
+//
+//  BELOW IS THE 4.0.1 RATIONALE.
+//
 //  4.0.1.0, a PATCH on 4.0.0. Linux only; the Windows binary is unchanged in
 //  behaviour, and nothing in the C or C++ surface moves.
 //
@@ -798,23 +833,23 @@
 //  promises - but a C++ consumer pinned to 3.0.0 has to recompile, and that is
 //  written down here rather than left to be discovered at link time.
 #define MSGCORE_VERSION_MAJOR  4
-#define MSGCORE_VERSION_MINOR  0
-#define MSGCORE_VERSION_PATCH  1
+#define MSGCORE_VERSION_MINOR  1
+#define MSGCORE_VERSION_PATCH  0
 #define MSGCORE_VERSION_BUILD  0
 
 //  Comma form, for the FILEVERSION / PRODUCTVERSION resource statements,
 //  which take four comma-separated words and cannot take a macro expression.
-#define MSGCORE_VERSION_COMMAS 4,0,1,0
+#define MSGCORE_VERSION_COMMAS 4,1,0,0
 
 //  String form. Kept spelled out rather than stringised from the parts above:
 //  rc.exe's preprocessor has no reliable ## / # operator support, and a
 //  VERSIONINFO string that silently expands to "MSGCORE_VERSION_MAJOR.0.0"
 //  would ship without anyone noticing.
-#define MSGCORE_VERSION_STRING "4.0.1.0"
+#define MSGCORE_VERSION_STRING "4.1.0.0"
 
 //  Packed form, for a consumer that wants to compare rather than display.
 //  0x03070000 is 3.7.0.0; the byte order is MAJOR, MINOR, PATCH, BUILD.
-#define MSGCORE_VERSION_HEX    0x04000100
+#define MSGCORE_VERSION_HEX    0x04010000
 
 //  Fixed identity strings shared by both resources.
 #define MSGCORE_COMPANY_NAME   "Ivyware Pty Ltd, Khrustal & Mann"

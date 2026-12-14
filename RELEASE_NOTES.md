@@ -3,6 +3,29 @@
 User-facing changes, newest first. The full rationale for every version, including the ones
 before this file existed, is kept in `Msgcore_version.h`.
 
+## 4.1.0
+
+A minor release, made together with Targetcore 3.16.0. Msgcore's internal MFC `CList` and `CMap`
+collections are now standard C++ containers. The flat C API, the message image format and saved
+files are unchanged, and so is the size of every exported class.
+
+- **One C++ function changed its signature.** `P3Pmsg_SplitRootPath` takes a
+  `std::vector<CString>&` instead of a `CList<CString>&`. A C++ program that calls it must be
+  changed and rebuilt; nothing else in the C++ surface moved.
+- **The heap's registries are standard containers.** The allocation registry, touched on every
+  allocation and free of a standalone object or list, is a hash set held in one vector, so adding
+  and removing entries allocates nothing. Building lists is as fast as with 4.0.1, and in the
+  December bake-off its five heap-registry cases were faster on Windows in every code placement
+  tested.
+- **On Linux, the MFC shim no longer has `CList` or `CMap`.** Use Targetcore 3.16.0 or later with
+  this release on Linux; older Targetcore releases do not build against it.
+- **Fixed: a path like `.Root.pya` could crash.** A `.pya`, `.pys` or `.pyw` component with nothing
+  before it was an assertion in Debug and a null dereference in Release. It is now a component of
+  its own.
+- **Fixed on Linux: dropping a window's triggers could leave some behind.** When a trigger list
+  emptied during `P2PmsgHeap_DropTriggers`, the next address could be skipped. Windows was never
+  affected.
+
 ## 4.0.1
 
 A patch release, Linux only. It stands alone: no Targetcore release goes with it, and no
