@@ -824,7 +824,7 @@ typedef std::unordered_map<VBLaddr, RegTriggers>  TriggerMap;
 //         std::unordered_set it called the CRT heap once per node, which made
 //         list_append and list_fill_drophead 8-10% slower on Windows than
 //         MFC's CMap, whose associations came from recycled CPlex blocks
-//         (Phase 4, Targetcore bench/mfcstd/RESULTS.md). Here an insert or an
+//         (Phase 4, measured by Targetcore's mfcstd bench). Here an insert or an
 //         erase allocates nothing; only growth does, doubling, and the table
 //         never shrinks until the handle closes.
 //       : 0 marks an empty slot. A recorded address is never 0: it comes from
