@@ -899,7 +899,7 @@ ASSERT(nItem>=0);
     //        read through whatever lay there.  A corrupted frame crashed the
     //        receiver that way inside AssertValid itself, the acceptance walk
     //        GateAppMsgInbound runs on every frame (found 2026-12-13 by byte
-    //        flips on Linux Release, TargetcoreMFC/UiBinding.md 4.8).  On an
+    //        flips on Linux Release).  On an
     //        image heap each block is now checked with IsValidAlloc and for
     //        its kind before it is read, and refused by name, as the
     //        cyclic-chain guard below refuses.  A heap this process built is

@@ -3,7 +3,10 @@
 User-facing changes, newest first. The full rationale for every version, including the ones
 before this file existed, is kept in `Msgcore_version.h`.
 
-## Unreleased (after 4.1.0; no version number assigned yet)
+## 4.1.1
+
+A patch release with one fix, made together with Targetcore 3.17.0, which needs it. The flat C API,
+every exported class layout, the message image format and saved files are unchanged.
 
 - **Fixed: a corrupted message image could crash `AssertValid` in Release.** `P3PmsgCurs::Goto`
   followed a sibling link, and the Desc or Attr block it starts from, after checking only that the
@@ -11,7 +14,7 @@ before this file existed, is kept in `Msgcore_version.h`.
   `ASSERT`s. On a heap built from an image (a received frame) each of those blocks is now checked
   with `P2PmsgHeap_IsValidAlloc` and for its kind before it is read, and refused with a thrown
   `P2Pevent`, as the cyclic-chain guard in the same loop already was. Heaps built in-process are
-  unchanged. Found with Targetcore's byte-flip tests (`TargetcoreMFC/UiBinding.md` 4.8).
+  unchanged. Found with Targetcore's byte-flip tests (`TargetcoreSuite.cpp` in MscsUnitTests).
 
 ## 4.1.0
 
