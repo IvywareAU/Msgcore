@@ -22,6 +22,7 @@
 #if __has_include(<sys/timeb.h>)   // nothing here calls ftime any more; bionic (Android) has no such header
 #include <sys/timeb.h>   // was <sys\timeb.h> — backslash is non-portable (MSVC accepts /)
 #endif
+#include <atomic>        // the text-only latch, read without the lock once resolved
 #include <cstdlib>       // getenv, for the P2PMSG_NO_UI knob (AFTER stdafx.h: /Yu drops anything before it)
 #include <cstdio>        // fopen/fwprintf, for the configured log file
 #include <ctime>         // localtime_s / localtime_r, for the log timestamp
@@ -741,7 +742,11 @@ static const size_t s_cchP2PcfgPATH = 1024;
 //  LoadConfigFile() drives it and is defined first.  CONSTANT-initialised on
 //  purpose: refer P2PeventTextOnly() for why a dynamic initialiser on this
 //  particular variable is an ordering hazard.
-static int      s_nP2PeventTextOnly = -1;    // -1 unresolved, 0 dialog may be used, 1 text only
+//  NOTES: Atomic because every event reads it.  It is written only with
+//         P2PcfgLock() held, and leaves -1 only once the configuration file has
+//         been consulted, so a thread that reads 0 has the final answer.
+//       : Everything below it is read and written with P2PcfgLock() held.
+static std::atomic<int> s_nP2PeventTextOnly { -1 };  // -1 unresolved, 0 dialog may be used, 1 text only
 
 static bool     s_bP2PcfgLoaded   = false;   // search performed (found or not)
 static bool     s_bP2PcfgTextOnly = false;   // "ErrToMessageBox: 0" was read
@@ -1183,12 +1188,17 @@ P2Pevent::LoadConfigFile ( LPCWSTR lpszPath )
 //  NOTES: Lazy rather than at load time.  An MFC extension DLL's entry point
 //         runs under the loader lock, and opening a file there is how a
 //         deadlock gets built.
+//       : The lock is taken BEFORE the flag is looked at.  LoadConfigFile sets
+//         the flag first and reads the file second, so a thread that tested it
+//         unlocked (as this did until 4.1.2) went on with a load still running
+//         on another thread: no log path yet, and ErrToMessageBox not yet seen.
 static void
 P2PcfgEnsure ( )
 {
-    if ( s_bP2PcfgLoaded )
-      return;
-    P2Pevent::LoadConfigFile ( nullptr );
+    ::EnterCriticalSection ( P2PcfgLock ( ) );
+    if ( !s_bP2PcfgLoaded )
+      P2Pevent::LoadConfigFile ( nullptr );
+    ::LeaveCriticalSection ( P2PcfgLock ( ) );
 }
 
 //
@@ -1313,11 +1323,13 @@ P2PeventClassName ( P2Pevent_e eClass )
 static bool
 P2PeventWriteLog ( P2Pevent_e eClass, LPCWSTR lpszOrigin, LPCWSTR lpszText )
 {
+    ::EnterCriticalSection ( P2PcfgLock ( ) );
     P2PcfgEnsure ( );
     if ( !*s_szP2PlogPath )
+    {
+      ::LeaveCriticalSection ( P2PcfgLock ( ) );
       return false;                    // nothing configured: stderr, as before
-
-    ::EnterCriticalSection ( P2PcfgLock ( ) );
+    }
 
     // Assembled wide, converted ONCE to UTF-8, and written as BYTES.
     //
@@ -1439,7 +1451,12 @@ P2PeventWriteLog ( P2Pevent_e eClass, LPCWSTR lpszOrigin, LPCWSTR lpszText )
 static bool
 P2PeventTextOnly ( )
 {
-    if ( s_nP2PeventTextOnly < 0 )
+    const int nLatched = s_nP2PeventTextOnly.load ( std::memory_order_acquire );
+    if ( nLatched >= 0 )
+      return nLatched > 0;
+
+    ::EnterCriticalSection ( P2PcfgLock ( ) );
+    if ( s_nP2PeventTextOnly < 0 )     // again: another thread may have resolved it
     {
 #if defined(_MSC_VER)
 #  pragma warning( push )
@@ -1449,13 +1466,19 @@ P2PeventTextOnly ( )
 #if defined(_MSC_VER)
 #  pragma warning( pop )
 #endif
-      s_nP2PeventTextOnly = ( p && *p && *p != '0' ) ? 1 : 0;
+      bool bText = ( p && *p && *p != '0' );
 
-      P2PcfgEnsure ( );                // may latch to 1; cannot clear it
+      P2PcfgEnsure ( );                // may say text; cannot take it back
       if ( s_bP2PcfgTextOnly )
-        s_nP2PeventTextOnly = 1;
+        bText = true;
+
+      // Published once, with BOTH inputs read: a 0 stored before the file had
+      // been read told other threads that a dialog was allowed
+      s_nP2PeventTextOnly = bText ? 1 : 0;
     }
-    return s_nP2PeventTextOnly > 0;
+    const bool bTextOnly = ( s_nP2PeventTextOnly > 0 );
+    ::LeaveCriticalSection ( P2PcfgLock ( ) );
+    return bTextOnly;
 }
 
 //
@@ -1612,8 +1635,10 @@ P2PeventUseTextOutput ( )
 bool
 P2Pevent::ForceTextOutput ( bool bTextOnly )
 {
+    ::EnterCriticalSection ( P2PcfgLock ( ) );
     bool bWas = P2PeventTextOnly ( );  // resolves the environment first
     s_nP2PeventTextOnly = bTextOnly ? 1 : 0;
+    ::LeaveCriticalSection ( P2PcfgLock ( ) );
     return bWas;
 }
 

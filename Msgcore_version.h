@@ -46,6 +46,20 @@
 //  Component version. MAJOR.MINOR.PATCH is the released identity; BUILD is
 //  reserved for a CI build counter and is 0 for a hand-built binary.
 //
+//  4.1.2.0, a PATCH on 4.1.1. No API, export, layout or image-format change.
+//
+//  THE FIRST EVENTS OF A PROCESS WAIT FOR P2Pmsg.cfg. The file is read on the
+//  first event that needs it, but the "read" flag was set before the read and
+//  tested without the lock. An event raised on another thread during the read
+//  went to stderr instead of the configured log, and "ErrToMessageBox: 0" could
+//  be missed, leaving a modal dialog possible on a hub's pump. The flag, the
+//  paths and the note are now used only under the lock; the text-only latch is
+//  atomic and published once, after the file has been read.
+//
+//  Gate: MscsUnitTests p2p_cfgrace, which fails every round on 4.1.1.
+//
+//  BELOW IS THE 4.1.1 RATIONALE.
+//
 //  4.1.1.0, a PATCH on 4.1.0; released with Targetcore 3.17.0, which needs it.
 //  No API, export, layout or image-format change.
 //
@@ -846,22 +860,22 @@
 //  written down here rather than left to be discovered at link time.
 #define MSGCORE_VERSION_MAJOR  4
 #define MSGCORE_VERSION_MINOR  1
-#define MSGCORE_VERSION_PATCH  1
+#define MSGCORE_VERSION_PATCH  2
 #define MSGCORE_VERSION_BUILD  0
 
 //  Comma form, for the FILEVERSION / PRODUCTVERSION resource statements,
 //  which take four comma-separated words and cannot take a macro expression.
-#define MSGCORE_VERSION_COMMAS 4,1,1,0
+#define MSGCORE_VERSION_COMMAS 4,1,2,0
 
 //  String form. Kept spelled out rather than stringised from the parts above:
 //  rc.exe's preprocessor has no reliable ## / # operator support, and a
 //  VERSIONINFO string that silently expands to "MSGCORE_VERSION_MAJOR.0.0"
 //  would ship without anyone noticing.
-#define MSGCORE_VERSION_STRING "4.1.1.0"
+#define MSGCORE_VERSION_STRING "4.1.2.0"
 
 //  Packed form, for a consumer that wants to compare rather than display.
 //  0x03070000 is 3.7.0.0; the byte order is MAJOR, MINOR, PATCH, BUILD.
-#define MSGCORE_VERSION_HEX    0x04010100
+#define MSGCORE_VERSION_HEX    0x04010200
 
 //  Fixed identity strings shared by both resources.
 #define MSGCORE_COMPANY_NAME   "Ivyware Pty Ltd, Khrustal & Mann"

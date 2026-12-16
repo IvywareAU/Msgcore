@@ -3,6 +3,18 @@
 User-facing changes, newest first. The full rationale for every version, including the ones
 before this file existed, is kept in `Msgcore_version.h`.
 
+## 4.1.2
+
+A patch release with one fix. The flat C API, every exported class layout, the message image format
+and saved files are unchanged.
+
+- **Fixed: events raised while `P2Pmsg.cfg` was still being read ignored it.** The file is read on
+  the first event. If other threads raised events during that read, theirs went to stderr instead of
+  the configured `LogFile`, and `ErrToMessageBox: 0` could be missed, so a windowed program could
+  still show a modal dialog on a hub's own thread. Those threads now wait for the read to finish.
+  Windows programs with a `P2Pmsg.cfg` were affected; on Linux it was seen only as ThreadSanitizer
+  reports. Test: `p2p_cfgrace` in MscsUnitTests.
+
 ## 4.1.1
 
 A patch release with one fix, made together with Targetcore 3.17.0, which needs it. The flat C API,
