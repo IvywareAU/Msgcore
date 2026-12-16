@@ -890,10 +890,47 @@ P3PmsgCurs::Goto ( int nItem )
     VBLaddr aItem = 0;
 
 ASSERT(nItem>=0);
+
+    // An IMAGE heap - a message that came from outside this process
+    // NOTES: Its links are the sender's bytes.  Addr2Phys keeps an address
+    //        inside the heap, but not on a block, and the checks that the
+    //        block found there is an allocated item - or the Desc / Attr this
+    //        walk starts from - were ASSERTs: absent from Release, which then
+    //        read through whatever lay there.  A corrupted frame crashed the
+    //        receiver that way inside AssertValid itself, the acceptance walk
+    //        GateAppMsgInbound runs on every frame (found 2026-12-13 by byte
+    //        flips on Linux Release, TargetcoreMFC/UiBinding.md 4.8).  On an
+    //        image heap each block is now checked with IsValidAlloc and for
+    //        its kind before it is read, and refused by name, as the
+    //        cyclic-chain guard below refuses.  A heap this process built is
+    //        not checked: its links are this library's own and the walk is hot
+    P2PmsgHANDLE hVBListWalk = m_pP3PmsgDesc ? m_pP3PmsgDesc->m_oObject.m_hVBList
+                            : m_pP3PmsgAttr ? m_pP3PmsgAttr->m_oObject.m_hVBList
+                            :                 0;
+    P2PmsgHeapExtent oExtentWalk {};
+    if ( hVBListWalk )
+      P2PmsgHeap_GetExtent ( hVBListWalk, &oExtentWalk );
+    const bool bImage = oExtentWalk.uKind == P2PmsgHeapExtent::Image;
+    auto RefuseBlock = [ ] ( const char *pszWhat, VBLaddr aVBLock )
+    {
+      EVERR -> Module ( "P3PmsgCurs::Goto" )
+            -> Message ( "%s at 0x%x in a message image is not a valid block"
+                       , pszWhat, (unsigned)aVBLock )
+            -> Throw();
+    };
+
     // P2PmsgDesc Optimisation
     if ( m_pP3PmsgDesc )
     {
+      if ( bImage )
+      {
+        const VBLaddr aDesc = m_pP3PmsgDesc->r_Object().GetVBLocknn ( );
+        if ( aDesc && !P2PmsgHeap_IsValidAlloc ( hVBListWalk, aDesc ) )
+          RefuseBlock ( "A descendant list", aDesc );
+      }
       VBLock *pVBLock4Desc = (VBLock *)m_pP3PmsgDesc->r_Object().GetVBLock();
+      if ( pVBLock4Desc && bImage && !VBLock_IsDesc ( pVBLock4Desc ) )
+        RefuseBlock ( "A descendant list", m_pP3PmsgDesc->r_Object().GetVBLocknn ( ) );
       if ( pVBLock4Desc )
       {
         UINT cItem = VBLockDesc_GetItems ( pVBLock4Desc->oHdr.uVBLockDefs
@@ -910,7 +947,15 @@ ASSERT(nItem>=0);
     // P2PmsgAttr Optimisation
     else if ( m_pP3PmsgAttr )
     {
+      if ( bImage )
+      {
+        const VBLaddr aAttr = m_pP3PmsgAttr->r_Object().GetVBLocknn ( );
+        if ( aAttr && !P2PmsgHeap_IsValidAlloc ( hVBListWalk, aAttr ) )
+          RefuseBlock ( "An attribute list", aAttr );
+      }
       VBLock *pVBLock4Attr = (VBLock *)m_pP3PmsgAttr->r_Object().GetVBLock();
+      if ( pVBLock4Attr && bImage && !VBLock_IsAttr ( pVBLock4Attr ) )
+        RefuseBlock ( "An attribute list", m_pP3PmsgAttr->r_Object().GetVBLocknn ( ) );
       if ( pVBLock4Attr )
       {
         VBLelem cItem = VBLockAttr_GetItems ( pVBLock4Attr->oHdr.uVBLockDefs
@@ -931,14 +976,8 @@ ASSERT(nItem>=0);
     //  for(i=0; Goto(i); i++), so a forged aNext/aPrev cycle hangs it here.
     //  m_nItem can oscillate around nItem without ever meeting it on a cyclic
     //  chain, so the step counter, not the index, is what terminates.
-    P2PmsgHANDLE hVBListWalk = m_pP3PmsgDesc ? m_pP3PmsgDesc->m_oObject.m_hVBList
-                            : m_pP3PmsgAttr ? m_pP3PmsgAttr->m_oObject.m_hVBList
-                            :                 0;
-    P2PmsgHeapExtent oExtentWalk {};
-    if ( hVBListWalk )
-      P2PmsgHeap_GetExtent ( hVBListWalk, &oExtentWalk );
-    const VBLsize nMaxWalk = oExtentWalk.uKind == P2PmsgHeapExtent::Image
-                           ? oExtentWalk.nSizeofAlloc : 0;
+    //  hVBListWalk and oExtentWalk are computed above, with the start blocks
+    const VBLsize nMaxWalk = bImage ? oExtentWalk.nSizeofAlloc : 0;
     VBLsize       nWalked  = 0;
     VBLock     *pVBLock = 0;
     VBLockItem *pItem   = 0;
@@ -956,6 +995,10 @@ ASSERT(nItem>=0);
         pVBLock  = (VBLock *)m_pP3PmsgDesc->r_Object().Msg2Phys ( aItem );
       else if ( m_pP3PmsgAttr )
         pVBLock  = (VBLock *)m_pP3PmsgAttr->r_Object().Msg2Phys ( aItem );
+      //  A sibling link: checked on an image heap before it is read (above)
+      if ( bImage && ( !P2PmsgHeap_IsValidAlloc ( hVBListWalk, aItem ) ||
+                       !pVBLock || !VBLock_IsItem ( pVBLock ) ) )
+        RefuseBlock ( "A sibling", aItem );
       ASSERT(VBLock_IsItem(pVBLock));
       ASSERT(VBLock_IsLinked(pVBLock));
       ASSERT(VBLock_IsAlloc(pVBLock));
