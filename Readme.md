@@ -432,7 +432,7 @@ CMakeLists.txt                configures standalone; the .vcxproj is authoritati
 
 `Msgexception.cpp` is the only place in Msgcore that opens a file it was not asked to. Once,
 lazily, on the first event that needs an answer, it looks for a plain text file named
-`P2Pmsg.cfg` beside the host executable and then beside `Msgcore.dll` itself — the second
+`P2Pmsg.cfg` beside the host executable and then beside `Msgcore.dll` (`libmsgcore.so`) itself — the second
 because a foreign host such as a bare JVM has an executable folder that belongs to somebody
 else entirely.
 

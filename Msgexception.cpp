@@ -26,6 +26,10 @@
 #include <cstdlib>       // getenv, for the P2PMSG_NO_UI knob (AFTER stdafx.h: /Yu drops anything before it)
 #include <cstdio>        // fopen/fwprintf, for the configured log file
 #include <ctime>         // localtime_s / localtime_r, for the log timestamp
+#if !defined(_WIN32)
+#include <dlfcn.h>       // dladdr, for this library's own folder
+#include <unistd.h>      // readlink, for the executable's
+#endif
 #include "Msgcore.h"
 //#include "P2Pwin32.h"
 #include "Msgexception.h"
@@ -891,6 +895,9 @@ P2PcfgIsAbsolute ( LPCWSTR lpszPath )
 //         system folder - which fails unelevated, and is vandalism when it
 //         succeeds.  Resolving against the file that named it puts the log
 //         where whoever wrote the configuration was looking.
+//       : Joined with the platform's own separator.  A backslash is an ordinary
+//         character in a Linux file name, so joining with one there (as this
+//         did until 4.1.3) named "dir\\P2Pmsg.cfg", a file in the parent folder.
 static void
 P2PcfgResolve ( LPCWSTR lpszDir, LPCWSTR lpszName
               , wchar_t *pszOut, size_t cchOut )
@@ -903,7 +910,11 @@ P2PcfgResolve ( LPCWSTR lpszDir, LPCWSTR lpszName
     P2PcfgCopy ( pszOut, cchOut, lpszDir );
     size_t n = ::wcslen ( pszOut );
     if ( n + 1 < cchOut )
+#if defined(_WIN32)
       pszOut[n++] = L'\\';
+#else
+      pszOut[n++] = L'/';
+#endif
     pszOut[n] = 0;
     for ( size_t i = 0; lpszName[i] && n + 1 < cchOut; i++ )
       pszOut[n++] = lpszName[i];
@@ -1084,9 +1095,11 @@ P2PcfgReadFile ( LPCWSTR lpszPath )
 //         installer stub - the executable's folder belongs to somebody else
 //         entirely, and the file the deployer placed beside the MSCS DLLs
 //         would never be found by looking only there.
-//       : On Linux the shim's GetModuleFileNameW ignores its HMODULE and
-//         answers for the executable, so the two candidates collapse into
-//         one.  Harmless: the second search simply repeats the first.
+//       : On Linux the system is asked directly.  The shim's GetModuleFileNameW
+//         ignores its HMODULE, which lost the second candidate, and widens the
+//         path byte by byte, which is wrong for a folder name that is not
+//         ASCII.  In a static link both candidates are the executable and the
+//         second search simply repeats the first.
 static void
 P2PcfgHostDir ( void *pModuleAddr, wchar_t *pszDir, size_t cchDir )
 {
@@ -1105,8 +1118,26 @@ P2PcfgHostDir ( void *pModuleAddr, wchar_t *pszDir, size_t cchDir )
     if ( !::GetModuleFileNameW ( hMod, wszPath, (DWORD)s_cchP2PcfgPATH ) )
       return;
 #else
-    (void)pModuleAddr;
-    if ( !::GetModuleFileNameW ( 0, wszPath, (DWORD)s_cchP2PcfgPATH ) )
+    char szPath [ s_cchP2PcfgPATH * 4 ] = { 0 };
+    if ( pModuleAddr )
+    {
+      // realpath, because the loader reports the name it was given, which may
+      // be relative to the working directory
+      Dl_info oInfo = { };
+      if ( !::dladdr ( pModuleAddr, &oInfo ) || !oInfo.dli_fname )
+        return;
+      char *pszReal = ::realpath ( oInfo.dli_fname, 0 );
+      if ( !pszReal )
+        return;
+      const size_t nReal = ::strlen ( pszReal );
+      if ( nReal < sizeof(szPath) )
+        ::memcpy ( szPath, pszReal, nReal + 1 );
+      ::free ( pszReal );
+    }
+    else if ( ::readlink ( "/proc/self/exe", szPath, sizeof(szPath) - 1 ) <= 0 )
+      return;
+    if ( ::MultiByteToWideChar ( CP_UTF8, 0, szPath, -1
+                               , wszPath, (int)s_cchP2PcfgPATH ) <= 0 )
       return;
 #endif
 
@@ -1157,6 +1188,16 @@ P2Pevent::LoadConfigFile ( LPCWSTR lpszPath )
                                      , (DWORD)s_cchP2PcfgPATH ) )
       {
         bRead = P2PcfgReadFile ( wszEnv );
+        if ( !bRead )
+          P2PcfgNote ( L"P2PMSG_CONFIG names a file that could not be opened" );
+      }
+#else
+      const char *pszEnv = std::getenv ( "P2PMSG_CONFIG" );    // P2PMSG_CFG_ENV, narrow
+      if ( pszEnv && *pszEnv )
+      {
+        if ( ::MultiByteToWideChar ( CP_UTF8, 0, pszEnv, -1
+                                   , wszEnv, (int)s_cchP2PcfgPATH ) > 0 )
+          bRead = P2PcfgReadFile ( wszEnv );
         if ( !bRead )
           P2PcfgNote ( L"P2PMSG_CONFIG names a file that could not be opened" );
       }

@@ -143,6 +143,10 @@ set_target_properties(msgcore PROPERTIES
 # Wrapping it keeps the build tree byte-identical and empties the install
 # interface, which is exactly the truth about it.
 target_link_libraries(msgcore PUBLIC $<BUILD_INTERFACE:p2pplatform>)
+if(NOT WIN32)
+    # dladdr (Msgexception.cpp): in libc since glibc 2.34, in libdl before
+    target_link_libraries(msgcore PRIVATE ${CMAKE_DL_LIBS})
+endif()
 # Where an INSTALLED consumer finds Msgcore_c.h. Evaluates to nothing in the
 # build tree, so in-tree consumers are unaffected.
 target_include_directories(msgcore INTERFACE $<INSTALL_INTERFACE:include>)
@@ -207,6 +211,9 @@ if(MSCS_BUILD_STATIC_LIBS)
     set_target_properties(msgcore_static PROPERTIES
                           CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
     target_link_libraries(msgcore_static PUBLIC p2pplatform)
+    if(NOT WIN32)
+        target_link_libraries(msgcore_static PUBLIC ${CMAKE_DL_LIBS})
+    endif()
     target_compile_definitions(msgcore_static PUBLIC Msgcore_STATIC)
     target_precompile_headers(msgcore_static PRIVATE stdafx.h)
     if(WIN32)

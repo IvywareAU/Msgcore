@@ -3,6 +3,19 @@
 User-facing changes, newest first. The full rationale for every version, including the ones
 before this file existed, is kept in `Msgcore_version.h`.
 
+## Unreleased (after 4.1.2)
+
+- **Fixed: `P2Pmsg.cfg` is now found on Linux**, in every place the Readme names. Before, only
+  `LoadConfigFile()` with an explicit path worked there.
+  - Beside the program: the path was joined with a backslash, so a file called `bin\P2Pmsg.cfg` in the
+    parent folder was looked for instead. A folder name that is not ASCII was also misread.
+  - Beside Msgcore's own shared library, for a host such as a JVM: never searched.
+  - `P2PMSG_CONFIG`: ignored.
+
+  **Check before upgrading on Linux:** a `P2Pmsg.cfg` that had no effect until now will take effect.
+  A relative `LogFile` is now created in the configuration file's folder, not beside that folder with
+  a backslash in its name. Windows is unchanged. Test: `p2p_cfgsearch` in MscsUnitTests.
+
 ## 4.1.2
 
 A patch release with one fix. The flat C API, every exported class layout, the message image format
