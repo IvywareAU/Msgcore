@@ -36,7 +36,9 @@
 #include <afx.h>
 #include <afxwin.h>
 
-#include <crtdbg.h>
+#ifdef _WIN32
+#include <crtdbg.h>            // the CRT report hook is MSVC's; elsewhere ASSERT reports itself
+#endif
 #include <cstdio>
 
 #include "TestFramework.h"
@@ -81,6 +83,7 @@ void tf_fail(const char* file, int line, const char* expr)
 // Assert trap: fold a debug ASSERT into a failure of the current case and let
 // execution continue (return TRUE + retVal 0 = "handled, do not break").
 // ---------------------------------------------------------------------------
+#ifdef _WIN32
 static int __cdecl AssertReportHook(int nReportType, char* szMsg, int* pnRet)
 {
     if (nReportType == _CRT_ASSERT)
@@ -94,15 +97,18 @@ static int __cdecl AssertReportHook(int nReportType, char* szMsg, int* pnRet)
     }
     return FALSE;                // let other report types flow normally
 }
+#endif  // _WIN32
 
 // ---------------------------------------------------------------------------
 bool tf_runner_startup(const char* title)
 {
     setvbuf(stdout, nullptr, _IONBF, 0);   // unbuffered: survive an abort/crash
 
+#ifdef _WIN32
     _CrtSetReportMode(_CRT_ASSERT, _CRTDBG_MODE_FILE);
     _CrtSetReportFile(_CRT_ASSERT, _CRTDBG_FILE_STDERR);
     _CrtSetReportHook(AssertReportHook);
+#endif
 
     printf("=== %s ===\n", title);
     fflush(stdout);

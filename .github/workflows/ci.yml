@@ -13,8 +13,8 @@
 # implied. See the License for the specific language governing
 # permissions and limitations under the License.
 #
-# Msgcore CI -- the build matrix (job 1), the load and unit tests (job 2)
-# and the hygiene checks (job 3).
+# Msgcore CI -- the build matrix (job 1), the load and unit tests (job 2),
+# the hygiene checks (job 3) and Linux on x64 and arm64 (job 4).
 #
 # NOTES: Every job runs on a FRESH CLONE with WDMSCS_LIB, WDMSCS_DEBUG and
 #        WDMSCS_VSUTILS absent from the environment. That is not incidental --
@@ -27,22 +27,11 @@
 #        keep the pipeline free of third-party actions it would have to pin and
 #        audit. tests\build_run_c4.bat already locates its own toolchain the
 #        same way, so the two agree by construction.
-#      : The Linux/CMake path is deliberately NOT built here -- but not because
-#        it is broken. This note used to say libmsgcore.so "cannot link yet";
-#        that was checked on 2026-09-08 and is wrong. The premise still holds:
-#        Platform/CMakeLists.txt does have every Linux implementation TU
-#        commented out (p2pfile and p2pthread Phase 1, p2piocp Phase 2, p2psock
-#        Phase 3, p2pserial and crypto Phase 4). The conclusion does not follow
-#        from it -- the target is header-only in that state and no Msgcore TU
-#        reaches for what is absent, so cmake + g++ 15.2 links libmsgcore.so
-#        clean and it exports the same 282 flat C symbols as the Windows DLL,
-#        compared name for name against tools/ci/exports-flat.manifest.
-#        The real reason to defer the job is narrower and still good: what it
-#        would prove is that the win-compat shim compiles and the data-model
-#        library links, NOT that any Linux platform code works, because none is
-#        written. Nothing has yet RUN that .so. Add the job when Phase 1 lands
-#        and there is behaviour to test -- a green build for unwritten code
-#        teaches as little as the red one this note used to fear.
+#      : The Linux/CMake path is job 4, on x64 and on arm64. It runs the two
+#        I/O shim tests (io_uring and epoll) and the same unit suites as job 2.
+#        This note used to say the path was deliberately not built, because no
+#        Linux platform code was written yet and nothing had run libmsgcore.so.
+#        Both stopped being true.
 #      : Reproducing that locally used to have one trap, and no longer does.
 #        Built over /mnt/c from WSL the win-compat Assert.h forwarder answered
 #        #include <assert.h> -- which is what <cassert> itself includes -- so
@@ -499,3 +488,74 @@ jobs:
       # 11 -- is NOT here. It needs `dumpbin` and a built DLL, so it runs as a
       # step inside job 1 where both already exist, on each of the four
       # DLL-producing configurations.
+
+  # --------------------------------------------------------------------------
+  #  Job 4 -- Linux, on x64 and on arm64.
+  #
+  #  arm64 is the point: it orders memory more loosely than x64, so code that
+  #  is only right by x64's rules can pass everywhere else and fail there. The
+  #  machine is a real arm64 one, not an emulator, which would not show that.
+  #  x64 runs the same steps so that a red arm64 can be read: red on both is a
+  #  Linux problem, red on arm64 alone is an arm64 problem.
+  #
+  #  Not `needs: build`. It shares no toolchain with job 1, so a broken
+  #  .vcxproj says nothing about it.
+  # --------------------------------------------------------------------------
+  linux:
+    needs: already-green
+    if: needs.already-green.outputs.skip != 'true'
+    name: Linux ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false        # which of the two is red is the information
+      matrix:
+        include:              # both images pinned, as in job 3
+          - { arch: x64,   machine: x86_64,  runner: ubuntu-24.04     }
+          - { arch: arm64, machine: aarch64, runner: ubuntu-24.04-arm }
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: This is the machine it claims to be
+        run: |
+          uname -srm
+          getconf PAGESIZE
+          test "$(uname -m)" = "${{ matrix.machine }}"
+
+      # liburing is for platform_iocp_test. CMake leaves that test out, without
+      # an error, when liburing is missing; the Test step checks that it ran.
+      - name: Install the toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build pkg-config liburing-dev
+          g++ --version | head -1
+          pkg-config --modversion liburing
+
+      # Debug keeps the ASSERTs. Release is what ships, and is where the
+      # optimiser is free to reorder.
+      - name: Build Debug and Release
+        run: |
+          for config in Debug Release; do
+            cmake -S . -B "build/$config" -G Ninja -DCMAKE_BUILD_TYPE="$config"
+            cmake --build "build/$config"
+          done
+
+      - name: Test Debug and Release
+        run: |
+          rc=0
+          for config in Debug Release; do
+            echo "::group::$config"
+            ctest --test-dir "build/$config" --output-on-failure --no-tests=error | tee "build/$config.log" || rc=1
+            echo "::endgroup::"
+            for name in msgcore_suite platform_iocp_test platform_iocp_epoll_test; do
+              if ! grep -qE "Test +#[0-9]+: $name \.+ +Passed" "build/$config.log"; then
+                echo "::error::$config on ${{ matrix.arch }}: $name did not run and pass."
+                rc=1
+              fi
+            done
+          done
+          exit $rc

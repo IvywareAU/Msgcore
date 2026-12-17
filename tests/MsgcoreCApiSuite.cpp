@@ -248,7 +248,10 @@ static const wchar_t* InodeName(MsgMgrHandle hMgr, unsigned long long inode, wch
     MsgFieldHandle h = msgcore_mgr_inode2field(hMgr, inode);
     if (!h) return nullptr;
     const wchar_t* nm = msgcore_field_get_name(h);
-    if (nm) wcsncpy_s(szOut, nOut, nm, _TRUNCATE);
+    size_t n = 0;                          // by hand: wcsncpy_s is MSVC's
+    for (; nm && nm[n] && n + 1 < nOut; ++n)
+        szOut[n] = nm[n];
+    szOut[n] = 0;
     msgcore_field_destroy(h);
     return szOut;
 }

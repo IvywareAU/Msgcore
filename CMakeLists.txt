@@ -34,6 +34,9 @@
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     cmake_minimum_required(VERSION 3.24)
     project(Msgcore LANGUAGES CXX)
+    # Here as well as in Platform/: a ctest run in the top build directory sees only what
+    # the top directory enabled, and reported "No tests were found" without this.
+    enable_testing()
 endif()
 
 # The parent tree adds Msgcore/Platform itself, before this directory, because its
@@ -226,6 +229,35 @@ if(MSCS_BUILD_STATIC_LIBS)
         endif()
     else()
         target_compile_options(msgcore_static PRIVATE -fpermissive)
+    endif()
+endif()
+
+# ---------------------------------------------------------------------------
+# This repository's own unit suites (tests/), against the shared library.
+#
+# Linux only, and only when this is the top-level project. On Windows
+# tests\build_run_suite.bat runs the same four files against the .vcxproj build, and in the
+# MSCS tree MscsUnitTests has its own copy of them.
+#
+# Two things stay Windows tests, because they are written against the MSVC CRT (its report
+# hook, _wfopen_s, FindFirstFile): tests/C4LoadTest.cpp, and the cases that
+# MsgcoreSuite.cpp compiles only under Msgcore_STATIC. The second group announces its skip.
+#
+# stdafx.h is forced in because the suites include <afx.h> and the library headers only,
+# which is enough with MFC and not with the shim.
+# ---------------------------------------------------------------------------
+if(NOT WIN32 AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    option(MSGCORE_BUILD_TESTS "Build the unit suites in tests/" ON)
+    if(MSGCORE_BUILD_TESTS)
+        add_executable(msgcore_suite
+            tests/SuiteMain.cpp tests/TestFramework.cpp
+            tests/MsgcoreSuite.cpp tests/MsgcoreCApiSuite.cpp)
+        target_include_directories(msgcore_suite PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+        target_compile_options(msgcore_suite PRIVATE -fpermissive
+                               "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/stdafx.h")
+        target_link_libraries(msgcore_suite PRIVATE msgcore)
+        add_test(NAME msgcore_suite COMMAND msgcore_suite)
+        set_tests_properties(msgcore_suite PROPERTIES TIMEOUT 300)
     endif()
 endif()
 
