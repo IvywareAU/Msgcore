@@ -3,8 +3,17 @@
 User-facing changes, newest first. The full rationale for every version, including the ones
 before this file existed, is kept in `Msgcore_version.h`.
 
-## Unreleased (after 4.1.2)
+## 4.1.3
 
+A patch release with two fixes, one for each platform. The flat C API, every exported class layout,
+the message image format and saved files are unchanged.
+
+- **Fixed: on Windows, `P2PmsgMgr::Save` could fail with "Access is denied" because another program
+  had one of its files open for a moment**, such as a virus scanner, an indexer or a reader of the
+  store. `Save` waited up to a second for a lock that was held, but gave up at once when a released
+  lock file lingered, and when the old store was being read as it was replaced. It now waits up to a
+  second in those cases too. A refusal that will not pass, such as a read-only store, is still
+  reported at once. A failed `Save` left the old store intact, and still does. Windows only.
 - **Fixed: `P2Pmsg.cfg` is now found on Linux**, in every place the Readme names. Before, only
   `LoadConfigFile()` with an explicit path worked there.
   - Beside the program: the path was joined with a backslash, so a file called `bin\P2Pmsg.cfg` in the

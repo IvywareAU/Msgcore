@@ -8070,6 +8070,105 @@ static void Test_SplitRootPathScriptExtension()
     }
 }
 
+// ---------------------------------------------------------------------------
+// Save, while another program has one of its files open
+// ---------------------------------------------------------------------------
+#ifdef _WIN32
+//  Closes a handle after a while, as a scanner that has finished does
+struct SaveHolder
+{
+    HANDLE m_hFile;
+    DWORD  m_dwMs;
+    HANDLE m_hThread = nullptr;
+    SaveHolder ( HANDLE hFile, DWORD dwMs ) : m_hFile(hFile), m_dwMs(dwMs)
+    {
+        m_hThread = ::CreateThread(nullptr, 0, &Run, this, 0, nullptr);
+    }
+   ~SaveHolder ( ) { ::WaitForSingleObject(m_hThread, INFINITE); ::CloseHandle(m_hThread); }
+    static DWORD WINAPI Run ( void *pv )
+    {
+        SaveHolder *p = (SaveHolder*)pv;
+        ::Sleep(p->m_dwMs);
+        ::CloseHandle(p->m_hFile);
+        return 0;
+    }
+};
+
+static bool SaveNamed ( LPCWSTR lpszPath, LPCWSTR lpszItem )
+{
+    P2PmsgMgr oMgr;
+    oMgr.r_Desc() += P3PmsgField(lpszItem, P3PmsgData((int)1));
+    return oMgr.Save(lpszPath) ? true : false;
+}
+static bool HasNamed ( LPCWSTR lpszPath, LPCWSTR lpszItem )
+{
+    P2PmsgMgr oMgr;
+    return oMgr.Load(lpszPath) && oMgr.r_Desc().Exists(lpszItem);
+}
+
+static void Test_SaveWhileHeld()
+{
+    WCHAR szDir[MAX_PATH], szPath[MAX_PATH], szLock[MAX_PATH], szTemp[MAX_PATH];
+    ::GetTempPathW(MAX_PATH, szDir);
+    swprintf_s(szPath, MAX_PATH, L"%smscs_saveheld_%lu.p2p", szDir, ::GetCurrentProcessId());
+    swprintf_s(szLock, MAX_PATH, L"%s.lock", szPath);
+    swprintf_s(szTemp, MAX_PATH, L"%s.%lu.tmp", szPath, ::GetCurrentThreadId());
+    const DWORD dwShareAll = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE;
+
+    TF_CASE("Save waits for a released lock file that another program still has open")
+    {
+        //  The last writer closed it, so it is marked for deletion, but it
+        //  goes only when the bystander lets go. Until then creating it again
+        //  is ERROR_ACCESS_DENIED, not ERROR_SHARING_VIOLATION.
+        HANDLE hWriter = ::CreateFileW(szLock, GENERIC_WRITE | DELETE, 0, nullptr,
+                                       CREATE_ALWAYS, FILE_FLAG_DELETE_ON_CLOSE, nullptr);
+        HANDLE hOther  = ::CreateFileW(szLock, FILE_READ_ATTRIBUTES, dwShareAll, nullptr,
+                                       OPEN_EXISTING, 0, nullptr);
+        TF_CHECK(hWriter != INVALID_HANDLE_VALUE && hOther != INVALID_HANDLE_VALUE);
+        ::CloseHandle(hWriter);
+        SaveHolder oHolder(hOther, 200);
+        TF_CHECK(SaveNamed(szPath, L"First"));
+        TF_CHECK(HasNamed(szPath, L"First"));
+    }
+    TF_CASE("Save waits for a reader of the store it replaces")
+    {
+        TF_CHECK(SaveNamed(szPath, L"First"));       // whatever the case above did
+        HANDLE hReader = ::CreateFileW(szPath, GENERIC_READ, FILE_SHARE_READ, nullptr,
+                                       OPEN_EXISTING, 0, nullptr);
+        TF_CHECK(hReader != INVALID_HANDLE_VALUE);
+        SaveHolder oHolder(hReader, 200);
+        TF_CHECK(SaveNamed(szPath, L"Second"));
+        TF_CHECK(HasNamed(szPath, L"Second"));
+    }
+    TF_CASE("Save gives up on a reader that stays, and keeps the old store")
+    {
+        HANDLE hReader = ::CreateFileW(szPath, GENERIC_READ, FILE_SHARE_READ, nullptr,
+                                       OPEN_EXISTING, 0, nullptr);
+        TF_CHECK(hReader != INVALID_HANDLE_VALUE);
+        TF_CHECK(!SaveNamed(szPath, L"Third"));
+        ::CloseHandle(hReader);
+        TF_CHECK(HasNamed(szPath, L"Second"));
+        TF_CHECK(::GetFileAttributesW(szTemp) == INVALID_FILE_ATTRIBUTES);
+        TF_CHECK(::GetFileAttributesW(szLock) == INVALID_FILE_ATTRIBUTES);
+        TF_CHECK(SaveNamed(szPath, L"Third"));       // and nothing is left held
+        TF_CHECK(HasNamed(szPath, L"Third"));
+    }
+    TF_CASE("Save does not wait for a refusal that will not pass")
+    {
+        ::SetFileAttributesW(szPath, FILE_ATTRIBUTE_READONLY);
+        const ULONGLONG qwStart = ::GetTickCount64();
+        TF_CHECK(!SaveNamed(szPath, L"Fourth"));
+        TF_CHECK(::GetTickCount64() - qwStart < 500);   // the waits last about 1 s
+        ::SetFileAttributesW(szPath, FILE_ATTRIBUTE_NORMAL);
+        TF_CHECK(HasNamed(szPath, L"Third"));
+    }
+    ::DeleteFileW(szPath);
+}
+#else
+//  POSIX renames over and unlinks an open file, so there is nothing to wait for
+static void Test_SaveWhileHeld() {}
+#endif
+
 void RunMsgcoreSuite()
 {
     if ( !NfRuns ( [] { Test_NameFilter(); } ) )
@@ -8135,4 +8234,5 @@ void RunMsgcoreSuite()
     Test_SkeletonFastPath();
     Test_ContainerRegistries();
     Test_SplitRootPathScriptExtension();
+    Test_SaveWhileHeld();
 }

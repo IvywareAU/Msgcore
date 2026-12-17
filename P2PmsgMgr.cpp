@@ -383,6 +383,46 @@ struct P2PmsgScrubGuard
     explicit P2PmsgScrubGuard ( P2PmsgHANDLE h ) noexcept : m_h(h) {}
    ~P2PmsgScrubGuard ( ) { P2PmsgHeap_ScrubFoots ( m_h, true ); }
 };
+
+//
+//  Whether a file operation Save failed at may succeed if tried again
+//  NOTES: Somebody else having the file open is usually over in an instant: a
+//         virus scanner, an indexer, another writer.  Windows reports that as
+//         ERROR_SHARING_VIOLATION, but as ERROR_ACCESS_DENIED in two cases:
+//           - the lock file was released, so it is marked for deletion, and
+//             goes only when the last handle on it is closed
+//           - the store is to be replaced while somebody is reading it
+//         Until 2026-12-17 Save gave up at once in both.  They made
+//         msgstore_bench fail now and then (11 of 25 runs on one machine)
+//       : ERROR_ACCESS_DENIED also says no for good.  A read-only file, or a
+//         directory, is not waited for.  Nor is a file that is not there,
+//         except once: it may have gone since the failure
+//       : POSIX replaces and unlinks an open file, so there only a lock that
+//         is held is waited for
+constexpr int   P2PmsgSave_Tries   = 50;         // ~1s
+constexpr DWORD P2PmsgSave_PauseMs = 20;
+bool
+P2PmsgSave_IsPassing ( DWORD dwErr, LPCWSTR lpszFile, bool& bMissing )
+{
+    if ( dwErr == ERROR_SHARING_VIOLATION )
+      return true;
+#if defined(_WIN32)
+    if ( dwErr == ERROR_ACCESS_DENIED )
+    {
+      const DWORD dwAttr = GetFileAttributesW ( lpszFile );
+      if ( dwAttr != INVALID_FILE_ATTRIBUTES )
+        return !( dwAttr & ( FILE_ATTRIBUTE_READONLY | FILE_ATTRIBUTE_DIRECTORY ) );
+      if ( GetLastError() != ERROR_FILE_NOT_FOUND )
+        return true;                             // marked for deletion
+      const bool bFirst = !bMissing;
+      bMissing = true;
+      return bFirst;
+    }
+#else
+    (void)lpszFile; (void)bMissing;
+#endif
+    return false;
+}
 }
 
 BOOL
@@ -437,11 +477,13 @@ P2PmsgMgr::Save ( LPCWSTR lpszFilename, bool bDefragment )
 
       // Serialise concurrent writers to the same store (cross-process). Acquire
       // an exclusive lock file beside the target; if another writer holds it,
-      // back off briefly and retry, then fail cleanly rather than racing. The
+      // back off briefly and retry, then fail cleanly rather than racing. So
+      // too while a released one lingers (P2PmsgSave_IsPassing). The
       // lock is released and its file removed (FILE_FLAG_DELETE_ON_CLOSE) when
       // shLock goes out of scope - including on any throw below.
       CString strLock = strTarget + L".lock";
       HANDLE  hLockRaw = INVALID_HANDLE_VALUE;
+      bool    bMissing = false;
       for ( int i = 0; ; i++ )
       {
         hLockRaw = CreateFileW ( strLock, GENERIC_WRITE | DELETE, 0, nullptr,
@@ -449,12 +491,12 @@ P2PmsgMgr::Save ( LPCWSTR lpszFilename, bool bDefragment )
         if ( hLockRaw != INVALID_HANDLE_VALUE )
           break;
         DWORD dwErr = GetLastError();
-        if ( dwErr != ERROR_SHARING_VIOLATION || i >= 50 )   // ~1s of retries
+        if ( i >= P2PmsgSave_Tries || !P2PmsgSave_IsPassing ( dwErr, strLock, bMissing ) )
           EVERR -> MODULE -> AFP((LPCWSTR)strTarget)
                 -> Message( L"Save: could not acquire write lock (concurrent writer?)" )
                 -> HResult( dwErr )
                 -> Throw();
-        Sleep ( 20 );
+        Sleep ( P2PmsgSave_PauseMs );
       }
       P2PsafeHANDLE shLock = hLockRaw;   // RAII: releases lock + deletes lock file
 
@@ -494,10 +536,17 @@ P2PmsgMgr::Save ( LPCWSTR lpszFilename, bool bDefragment )
       CloseHandle ( hFile ); hFile = INVALID_HANDLE_VALUE;
 
       // Atomic replace on the same volume; WRITE_THROUGH flushes the rename.
-      if ( !MoveFileExW ( strTemp, strTarget
-                        , MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH ) )
+      // Retried like the lock, while somebody is reading the old store.
+      bMissing = false;
+      for ( int i = 0; !MoveFileExW ( strTemp, strTarget
+                                    , MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH ); i++ )
       {
         DWORD dwErr = GetLastError();
+        if ( i < P2PmsgSave_Tries && P2PmsgSave_IsPassing ( dwErr, strTarget, bMissing ) )
+        {
+          Sleep ( P2PmsgSave_PauseMs );
+          continue;
+        }
         DeleteFileW ( strTemp );
         EVERR -> MODULE -> AFP((LPCWSTR)strTarget)
               -> Message( L"MoveFileEx() atomic replace failed" )
