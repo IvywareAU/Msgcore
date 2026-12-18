@@ -3,6 +3,17 @@
 User-facing changes, newest first. The full rationale for every version, including the ones
 before this file existed, is kept in `Msgcore_version.h`.
 
+## 4.2.1
+
+A patch release. The flat C API, every exported class layout, the message image format and saved
+files are unchanged.
+
+- **Fixed: a `VT_INT` variant written to an INT32 cell was dropped.** On Windows an INT32 cell reads
+  back as `VT_INT`, but `P2PmsgData_var` accepted only `VT_I4` when writing, so a value read and
+  written back unchanged was lost (and asserted in Debug builds). MsgcoreMFC's property grid does
+  this round trip.
+- The build and test scripts use Visual Studio 2026 only.
+
 ## 4.2.0
 
 A minor release: the flat C API (`Msgcore_c.h`) gains functions, and nothing on it is removed or
