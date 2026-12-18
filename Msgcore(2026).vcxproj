@@ -602,6 +602,7 @@ copy /Y "$(OutDir)$(TargetName).lib" "$(WDMSCS_LIB)\$(TargetName).lib"</Command>
   <ItemGroup>
     <ClInclude Include="Kernel32_Ext.h" />
     <ClInclude Include="Msgcore_c.h" />
+    <ClInclude Include="Msgcore_c_cxx.h" />
     <ClInclude Include="MsgAttr.h" />
     <ClInclude Include="MsgCollectors.h" />
     <ClInclude Include="MsgCurs.h" />

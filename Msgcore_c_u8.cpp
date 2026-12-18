@@ -172,6 +172,22 @@ MSGCORE_C_API const char* msgcore_field_get_guid_str_u8(MsgFieldHandle h)
 MSGCORE_C_API MsgFieldHandle msgcore_field_declare_guid_str_u8(MsgFieldHandle h, const char* n, const char* g, int u)
 { std::wstring wn = U8toW(n), wg = U8toW(g); return msgcore_field_declare_guid_str(h, wn.c_str(), wg.c_str(), u); }
 
+// --- Bodies with repeated names (4.2.0) -------------------------------------
+MSGCORE_C_API MsgFieldHandle msgcore_field_append_null_u8(MsgFieldHandle h, const char* n)
+{ return n ? msgcore_field_append_null(h, U8toW(n).c_str()) : nullptr; }
+MSGCORE_C_API MsgFieldHandle msgcore_field_append_int_u8(MsgFieldHandle h, const char* n, int v)
+{ return n ? msgcore_field_append_int(h, U8toW(n).c_str(), v) : nullptr; }
+MSGCORE_C_API MsgFieldHandle msgcore_field_append_int_typed_u8(MsgFieldHandle h, const char* n, long long v, unsigned char t)
+{ return n ? msgcore_field_append_int_typed(h, U8toW(n).c_str(), v, t) : nullptr; }
+MSGCORE_C_API MsgFieldHandle msgcore_field_append_double_u8(MsgFieldHandle h, const char* n, double v)
+{ return n ? msgcore_field_append_double(h, U8toW(n).c_str(), v) : nullptr; }
+MSGCORE_C_API MsgFieldHandle msgcore_field_append_bool_u8(MsgFieldHandle h, const char* n, int v)
+{ return n ? msgcore_field_append_bool(h, U8toW(n).c_str(), v) : nullptr; }
+MSGCORE_C_API MsgFieldHandle msgcore_field_append_wstr_u8(MsgFieldHandle h, const char* n, const char* v)
+{ if (!n || !v) return nullptr; std::wstring wn = U8toW(n), wv = U8toW(v); return msgcore_field_append_wstr(h, wn.c_str(), wv.c_str()); }
+MSGCORE_C_API MsgFieldHandle msgcore_field_append_blob_u8(MsgFieldHandle h, const char* n, const void* p, int sz)
+{ return n ? msgcore_field_append_blob(h, U8toW(n).c_str(), p, sz) : nullptr; }
+
 // --- Containers II ---------------------------------------------------------
 MSGCORE_C_API MsgListHandle msgcore_field_declare_list_u8(MsgFieldHandle h, const char* n)
 { return msgcore_field_declare_list(h, U8toW(n).c_str()); }

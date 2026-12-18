@@ -46,6 +46,30 @@
 //  Component version. MAJOR.MINOR.PATCH is the released identity; BUILD is
 //  reserved for a CI build counter and is 0 for a hand-built binary.
 //
+//  4.2.0.0, a MINOR on 4.1.3. The flat C ABI grows; nothing on it is removed
+//  and no signature changes. Image format unchanged.
+//
+//  WHAT A UI LAYOUT BODY NEEDS (the MsgcoreUiLayouts platform floor, gaps G1-G3), so
+//  a program in another language can build and read one through Msgcore_c.h:
+//    msgcore_field_append_*   adds a child after the last one whatever its
+//                             name, and returns it LIVE. The declares find a
+//                             child by name, without case, so "pear", "pear"
+//                             and "PEAR" made ONE child and said nothing.
+//    msgcore_field_child_count / msgcore_field_child_at
+//                             a LIVE handle by position; before, only by name,
+//                             so the second of two equal names was out of reach.
+//    msgcore_field_get_blob   reads every blob type, not BLOB16 alone, and
+//    msgcore_field_declare_blob writes BLOB32 over 65,535 bytes instead of
+//                             failing. A caller that relied on NULL for a
+//                             BLOB32 now gets its bytes: a change of contract,
+//                             stated in Msgcore_c.h, that turns a refusal into
+//                             an answer.
+//  And one C++-linkage export, msgcore_field_from_object (Msgcore_c_cxx.h), so
+//  Targetcore can hand a message's body across its own C ABI as a handle the
+//  msgcore_* functions accept (G4). It is in the C++ export manifests.
+//
+//  BELOW IS THE 4.1.3 RATIONALE.
+//
 //  4.1.3.0, a PATCH on 4.1.2. No API, export, layout or image-format change.
 //
 //  P2PmsgMgr::Save WAITS FOR A FILE ANOTHER PROGRAM HOLDS BRIEFLY (Windows). A
@@ -876,23 +900,23 @@
 //  promises - but a C++ consumer pinned to 3.0.0 has to recompile, and that is
 //  written down here rather than left to be discovered at link time.
 #define MSGCORE_VERSION_MAJOR  4
-#define MSGCORE_VERSION_MINOR  1
-#define MSGCORE_VERSION_PATCH  3
+#define MSGCORE_VERSION_MINOR  2
+#define MSGCORE_VERSION_PATCH  0
 #define MSGCORE_VERSION_BUILD  0
 
 //  Comma form, for the FILEVERSION / PRODUCTVERSION resource statements,
 //  which take four comma-separated words and cannot take a macro expression.
-#define MSGCORE_VERSION_COMMAS 4,1,3,0
+#define MSGCORE_VERSION_COMMAS 4,2,0,0
 
 //  String form. Kept spelled out rather than stringised from the parts above:
 //  rc.exe's preprocessor has no reliable ## / # operator support, and a
 //  VERSIONINFO string that silently expands to "MSGCORE_VERSION_MAJOR.0.0"
 //  would ship without anyone noticing.
-#define MSGCORE_VERSION_STRING "4.1.3.0"
+#define MSGCORE_VERSION_STRING "4.2.0.0"
 
 //  Packed form, for a consumer that wants to compare rather than display.
 //  0x03070000 is 3.7.0.0; the byte order is MAJOR, MINOR, PATCH, BUILD.
-#define MSGCORE_VERSION_HEX    0x04010300
+#define MSGCORE_VERSION_HEX    0x04020000
 
 //  Fixed identity strings shared by both resources.
 #define MSGCORE_COMPANY_NAME   "Ivyware Pty Ltd, Khrustal & Mann"

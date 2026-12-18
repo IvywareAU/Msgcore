@@ -3,6 +3,24 @@
 User-facing changes, newest first. The full rationale for every version, including the ones
 before this file existed, is kept in `Msgcore_version.h`.
 
+## 4.2.0 (not released yet)
+
+A minor release: the flat C API (`Msgcore_c.h`) gains functions, and nothing on it is removed or
+changed in signature. Saved files and the message image are unchanged.
+
+- **New: children that share a name.** `msgcore_field_append_null`, `_int`, `_int_typed`,
+  `_double`, `_bool`, `_wstr` and `_blob` (and their `_u8` twins) add a child after the last one,
+  whatever its name, and return a live handle to it. The `declare` functions find a child by name,
+  ignoring case, so before this a list with two entries called "pear" could not be built through
+  the C API.
+- **New: a child by position.** `msgcore_field_child_count` and `msgcore_field_child_at` give a
+  live handle to the nth child, so the second of two children with one name can be changed.
+- **Changed: blobs of every size.** `msgcore_field_get_blob` now reads every blob type; it read
+  BLOB16 only and returned NULL for the rest. `msgcore_field_declare_blob` writes BLOB32 above
+  65,535 bytes instead of failing.
+- **New for C++ libraries: `msgcore_field_from_object`** (`Msgcore_c_cxx.h`) wraps a node as a
+  handle the C API accepts. Targetcore uses it to give a message's body to C callers.
+
 ## 4.1.3
 
 A patch release with two fixes, one for each platform. The flat C API, every exported class layout,

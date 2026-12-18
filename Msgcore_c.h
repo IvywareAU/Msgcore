@@ -725,9 +725,11 @@ msgcore_field_get_int_any(MsgFieldHandle hField, long long* pValue, int* pUnsign
 MSGCORE_C_API double
 msgcore_field_get_float(MsgFieldHandle hField);
 
-// BLOB16 raw bytes. get returns a pointer to the child's bytes (valid until the
+// Raw bytes. get returns a pointer to the child's bytes (valid until the
 // next call or destroy) and writes the byte count through *pnSize; returns NULL
-// (and *pnSize = 0) when the field is not a BLOB16. declare copies nSize bytes.
+// (and *pnSize = 0) when the field is not a blob. declare copies nSize bytes.
+// Since 4.2.0 every blob type is read, and over 65,535 bytes is written as
+// BLOB32; before, BLOB16 only (refer the 4.2.0 block below).
 MSGCORE_C_API const void*
 msgcore_field_get_blob(MsgFieldHandle hField, int* pnSize);
 MSGCORE_C_API MsgFieldHandle
@@ -1132,6 +1134,75 @@ MSGCORE_C_API int
 msgcore_wildcard_match(const wchar_t* lpszWildcard, const wchar_t* lpszName);
 
 // ===========================================================================
+// Bodies with repeated names, blobs of every size, children by position
+// ===========================================================================
+// What a UI layout body (MsgcoreUiLayouts) needs from this surface, and the
+// declares above cannot give: they find a child by NAME, and names compare
+// without case, so declaring "pear", "pear" and "PEAR" returns three valid
+// handles to ONE child and reports nothing. A list of entries, a table's rows
+// or a text in parts has children that share a name, in an order that means
+// something.
+//
+// LIVE, stated once for this block: every MsgFieldHandle returned here aliases
+// the node in the tree (rule 2 at the top of this header). Destroy it with
+// msgcore_field_destroy; that releases the handle, never the node. Called on a
+// DETACHED handle, an append adds to that private copy, as a declare does.
+//
+// Since 4.2.0. Guard a portable call with MSGCORE_VERSION_AT_LEAST(4,2,0).
+
+// --- append ----------------------------------------------------------------
+// Add a child to hField's descendants, AFTER the last one, whether or not a
+// child of that name is there already, and return a live handle to the new
+// child. Creates the descendant collection if hField has none. NULL for a bad
+// handle, a NULL name, a name the core refuses (over 63 characters) or a
+// failed allocation; nothing is added then. An empty name is a name.
+//   _null    no value (MSGCORE_DATA_NULL): a child that only holds children
+//   _int     INT32;  _int_typed at an explicit integer width, as
+//            msgcore_field_declare_int_typed (an unrecognised type is INT32)
+//   _double  DOUBLE; _bool BOOL; _wstr WSTR16 (NULL lpszValue is refused)
+//   _blob    BLOB16 up to 65,535 bytes, BLOB32 above, as msgcore_field_declare_blob
+MSGCORE_C_API MsgFieldHandle
+msgcore_field_append_null(MsgFieldHandle hField, const wchar_t* lpszName);
+MSGCORE_C_API MsgFieldHandle
+msgcore_field_append_int(MsgFieldHandle hField, const wchar_t* lpszName, int value);
+MSGCORE_C_API MsgFieldHandle
+msgcore_field_append_int_typed(MsgFieldHandle hField, const wchar_t* lpszName,
+                               long long value, unsigned char uDataType);
+MSGCORE_C_API MsgFieldHandle
+msgcore_field_append_double(MsgFieldHandle hField, const wchar_t* lpszName, double value);
+MSGCORE_C_API MsgFieldHandle
+msgcore_field_append_bool(MsgFieldHandle hField, const wchar_t* lpszName, int bValue);
+MSGCORE_C_API MsgFieldHandle
+msgcore_field_append_wstr(MsgFieldHandle hField, const wchar_t* lpszName, const wchar_t* lpszValue);
+MSGCORE_C_API MsgFieldHandle
+msgcore_field_append_blob(MsgFieldHandle hField, const wchar_t* lpszName,
+                          const void* pvData, int nSize);
+
+// --- children by position --------------------------------------------------
+// How many descendants hField has: items, lists and vects alike, so the count
+// agrees with msgcore_curs_get_count over msgcore_desc_from_field. 0 for one
+// with none, and for a bad handle. Asking creates nothing.
+MSGCORE_C_API int
+msgcore_field_child_count(MsgFieldHandle hField);
+
+// A LIVE handle to the descendant at nIndex, 0 first, in the order they were
+// added. NULL when nIndex is out of range, or when that child is a list or a
+// vect (msgcore_field_child answers the same for one). Unlike
+// msgcore_curs_get_field, which returns a copy, a write through this handle
+// reaches the tree: it is how the second of two children with one name is
+// given children or attributes of its own.
+MSGCORE_C_API MsgFieldHandle
+msgcore_field_child_at(MsgFieldHandle hField, int nIndex);
+
+// --- blobs (a change of contract, 4.2.0) -----------------------------------
+// msgcore_field_get_blob reads every blob type, BLOB08 to BLOB32var; before
+// 4.2.0 it read BLOB16 only and returned NULL for the rest. Copy the bytes
+// out (memcpy) rather than casting the pointer: a blob in a heap carries no
+// alignment. msgcore_field_declare_blob, and _append_blob, write BLOB16 up to
+// 65,535 bytes, as before, and BLOB32 above it, where before 4.2.0 they
+// failed.
+
+// ===========================================================================
 // UTF-8 (_u8) parallel entry points — the recommended cross-platform FFI
 // surface. The wchar_t entry points above keep
 // each platform's native wide layout (UTF-16 on Windows, UTF-32 on Linux), so
@@ -1209,6 +1280,15 @@ MSGCORE_C_API MsgFieldHandle msgcore_field_declare_blob_u8(MsgFieldHandle hField
 MSGCORE_C_API const char*    msgcore_field_get_guid_str_u8(MsgFieldHandle hField);
 MSGCORE_C_API MsgFieldHandle msgcore_field_declare_guid_str_u8(MsgFieldHandle hField, const char* lpszName, const char* lpszGuid, int bUpdate);
 
+// Bodies with repeated names (4.2.0)
+MSGCORE_C_API MsgFieldHandle msgcore_field_append_null_u8(MsgFieldHandle hField, const char* lpszName);
+MSGCORE_C_API MsgFieldHandle msgcore_field_append_int_u8(MsgFieldHandle hField, const char* lpszName, int value);
+MSGCORE_C_API MsgFieldHandle msgcore_field_append_int_typed_u8(MsgFieldHandle hField, const char* lpszName, long long value, unsigned char uDataType);
+MSGCORE_C_API MsgFieldHandle msgcore_field_append_double_u8(MsgFieldHandle hField, const char* lpszName, double value);
+MSGCORE_C_API MsgFieldHandle msgcore_field_append_bool_u8(MsgFieldHandle hField, const char* lpszName, int bValue);
+MSGCORE_C_API MsgFieldHandle msgcore_field_append_wstr_u8(MsgFieldHandle hField, const char* lpszName, const char* lpszValue);
+MSGCORE_C_API MsgFieldHandle msgcore_field_append_blob_u8(MsgFieldHandle hField, const char* lpszName, const void* pvData, int nSize);
+
 // Containers II
 MSGCORE_C_API MsgListHandle msgcore_field_declare_list_u8(MsgFieldHandle hField, const char* lpszName);
 MSGCORE_C_API MsgVectHandle msgcore_field_declare_vect_u8(MsgFieldHandle hField, const char* lpszName, int nElems, unsigned char uDataType);
@@ -1250,7 +1330,9 @@ MSGCORE_C_API int msgcore_wildcard_match_u8(const char* lpszWildcard, const char
 #define MSGCORE_DATA_BOOL    13
 #define MSGCORE_DATA_BSTR16  18
 #define MSGCORE_DATA_WSTR16  26
+#define MSGCORE_DATA_BLOB08  32
 #define MSGCORE_DATA_BLOB16  34
+#define MSGCORE_DATA_BLOB32  36
 #define MSGCORE_DATA_GUID    47
 
 // Addressing mode constants (mirrors VBLock_Addr* defines)

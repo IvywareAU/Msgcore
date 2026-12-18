@@ -19,6 +19,7 @@
 //
 #include "stdafx.h"
 #include "Msgcore_c.h"
+#include "Msgcore_c_cxx.h"
 #include "P2PmsgMgr.h"
 #include "MsgAttr.h"
 #include "MsgDesc.h"
@@ -1487,7 +1488,9 @@ msgcore_field_get_blob(MsgFieldHandle hField, int* pnSize)
     if (pnSize) *pnSize = 0;
     if (!toField(hField)) return nullptr;
     P3PmsgField* f = toField(hField);
-    if (f->DataType() != VBLockData_BLOB16) return nullptr;
+    // NOTES: Every blob type since 4.2.0; BLOB16 only before
+    const UCHAR uType = f->DataType();
+    if (uType < VBLockData_BLOB08 || uType > VBLockData_BLOB32var) return nullptr;
     const void* p = f->c_vBlob();
     if (pnSize) *pnSize = (int)f->P3PmsgData::c_size();
     return p;
@@ -1502,7 +1505,9 @@ msgcore_field_declare_blob(MsgFieldHandle hField, const wchar_t* lpszName,
     P3PmsgField* pResult = new P3PmsgField();
     try {
         *pResult = toField(hField)->DeclareItem(lpszName,
-                       P3PmsgData(pvData, (VBLsize)nSize, VBLockData_BLOB16), bUpdate ? TRUE : FALSE);
+                       P3PmsgData(pvData, (VBLsize)nSize,
+                                  nSize <= 0xFFFF ? VBLockData_BLOB16 : VBLockData_BLOB32),
+                       bUpdate ? TRUE : FALSE);
     } catch (...) {
         delete pResult;
         return nullptr;
@@ -2474,6 +2479,143 @@ msgcore_wildcard_match(const wchar_t* lpszWildcard, const wchar_t* lpszName)
 {
     if (!lpszWildcard || !lpszName) return 0;
     return MsgcoreWildcard(lpszWildcard, lpszName) ? 1 : 0;
+}
+
+} // extern "C"
+
+// ---------------------------------------------------------------------------
+// Bodies with repeated names, blobs of every size, children by position (4.2.0)
+// Outside the extern "C" block: the helpers take and return C++ types.
+// ---------------------------------------------------------------------------
+
+// A blob cell: BLOB16 while it fits, BLOB32 above
+static P3PmsgData MsgcoreBlobData(const void* pvData, int nSize)
+{
+    return P3PmsgData(pvData, (VBLsize)nSize, nSize <= 0xFFFF ? VBLockData_BLOB16 : VBLockData_BLOB32);
+}
+
+// A live handle to a node, registered as every other field handle is
+static MsgFieldHandle MsgcoreLiveField(const P3PmsgObject& oObj)
+{
+    if (oObj.IsVoid() || !oObj.IsField()) return nullptr;
+    return MsgcoreHandleAdd(new P3PmsgField(oObj), MsgcoreHandle_Field);
+}
+
+// Adds a child after the last one, whatever its name, and returns it live
+// NOTES: operator+= on a descendant collection adds; it is DeclareItem that
+//        finds an existing child by name first.  The new child is read back
+//        by position, the last one, not by name: by name would find the
+//        first of equal names
+static MsgFieldHandle MsgcoreAppend(MsgFieldHandle hField, const wchar_t* lpszName, const P3PmsgData& oData)
+{
+    P3PmsgField* pField = toField(hField);
+    if (!pField || !lpszName || pField->IsVoid()) return nullptr;
+    try {
+        P3PmsgDesc& oDesc = pField->r_Desc(P3PmsgField::AttrCMD_Create);
+        const int nBefore = (int)oDesc.GetCount();
+        oDesc += P3PmsgItem(lpszName, oData);
+        const int nAfter = (int)oDesc.GetCount();
+        if (nAfter != nBefore + 1) return nullptr;
+        P3PmsgCurs oCurs(oDesc);
+        if (!oCurs.Goto(nAfter - 1)) return nullptr;
+        return MsgcoreLiveField(oCurs.r_Object());
+    } catch (...) { return nullptr; }
+}
+
+// Refer Msgcore_c_cxx.h
+MSGCORE_C_API MsgFieldHandle
+msgcore_field_from_object(const P3PmsgObject& oObj)
+{
+    try { return MsgcoreLiveField(oObj); }
+    catch (...) { return nullptr; }
+}
+
+extern "C" {
+
+MSGCORE_C_API MsgFieldHandle
+msgcore_field_append_null(MsgFieldHandle hField, const wchar_t* lpszName)
+{
+    return MsgcoreAppend(hField, lpszName, P3PmsgData());
+}
+
+MSGCORE_C_API MsgFieldHandle
+msgcore_field_append_int(MsgFieldHandle hField, const wchar_t* lpszName, int value)
+{
+    return MsgcoreAppend(hField, lpszName, P3PmsgData((INT32)value));
+}
+
+MSGCORE_C_API MsgFieldHandle
+msgcore_field_append_int_typed(MsgFieldHandle hField, const wchar_t* lpszName,
+                               long long value, unsigned char uDataType)
+{
+    switch (uDataType)
+    {
+    case MSGCORE_DATA_INT08:  return MsgcoreAppend(hField, lpszName, P3PmsgData((INT08)value));
+    case MSGCORE_DATA_UINT08: return MsgcoreAppend(hField, lpszName, P3PmsgData((UINT08)value));
+    case MSGCORE_DATA_INT16:  return MsgcoreAppend(hField, lpszName, P3PmsgData((INT16)value));
+    case MSGCORE_DATA_UINT16: return MsgcoreAppend(hField, lpszName, P3PmsgData((UINT16)value));
+    case MSGCORE_DATA_UINT32: return MsgcoreAppend(hField, lpszName, P3PmsgData((UINT32)value));
+    case MSGCORE_DATA_INT64:  return MsgcoreAppend(hField, lpszName, P3PmsgData((INT64)value));
+    case MSGCORE_DATA_UINT64: return MsgcoreAppend(hField, lpszName, P3PmsgData((UINT64)value));
+    case MSGCORE_DATA_INT32:
+    default:                  return MsgcoreAppend(hField, lpszName, P3PmsgData((INT32)value));
+    }
+}
+
+MSGCORE_C_API MsgFieldHandle
+msgcore_field_append_double(MsgFieldHandle hField, const wchar_t* lpszName, double value)
+{
+    return MsgcoreAppend(hField, lpszName, P3PmsgData(value));
+}
+
+MSGCORE_C_API MsgFieldHandle
+msgcore_field_append_bool(MsgFieldHandle hField, const wchar_t* lpszName, int bValue)
+{
+    return MsgcoreAppend(hField, lpszName, P3PmsgData((bool)(bValue != 0)));
+}
+
+MSGCORE_C_API MsgFieldHandle
+msgcore_field_append_wstr(MsgFieldHandle hField, const wchar_t* lpszName, const wchar_t* lpszValue)
+{
+    if (!lpszValue) return nullptr;
+    try { return MsgcoreAppend(hField, lpszName, P3PmsgData(lpszValue)); }
+    catch (...) { return nullptr; }
+}
+
+MSGCORE_C_API MsgFieldHandle
+msgcore_field_append_blob(MsgFieldHandle hField, const wchar_t* lpszName,
+                          const void* pvData, int nSize)
+{
+    if (nSize < 0 || (nSize > 0 && !pvData)) return nullptr;
+    try { return MsgcoreAppend(hField, lpszName, MsgcoreBlobData(pvData, nSize)); }
+    catch (...) { return nullptr; }
+}
+
+MSGCORE_C_API int
+msgcore_field_child_count(MsgFieldHandle hField)
+{
+    P3PmsgField* pField = toField(hField);
+    if (!pField) return 0;
+    try {
+        // NOTES: r_Desc() on a field with none would create one
+        if (pField->IsVoid() || !pField->IsDescendant()) return 0;
+        return (int)pField->r_Desc().GetCount();
+    } catch (...) { return 0; }
+}
+
+MSGCORE_C_API MsgFieldHandle
+msgcore_field_child_at(MsgFieldHandle hField, int nIndex)
+{
+    P3PmsgField* pField = toField(hField);
+    if (!pField || nIndex < 0) return nullptr;
+    try {
+        if (pField->IsVoid() || !pField->IsDescendant()) return nullptr;
+        P3PmsgDesc& oDesc = pField->r_Desc();
+        if (nIndex >= (int)oDesc.GetCount()) return nullptr;
+        P3PmsgCurs oCurs(oDesc);
+        if (!oCurs.Goto(nIndex)) return nullptr;
+        return MsgcoreLiveField(oCurs.r_Object());
+    } catch (...) { return nullptr; }
 }
 
 } // extern "C"

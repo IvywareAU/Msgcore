@@ -48,11 +48,15 @@
 #include <afxwin.h>
 
 #include "Msgcore_c.h"
+#include "Msgcore_c_cxx.h"
+#include "P2Pmsg.h"
+#include "MsgDesc.h"
 
 #include "TestFramework.h"
 
 #include <cwchar>
 #include <cstring>
+#include <string>
 
 // ---------------------------------------------------------------------------
 static void MakeTempP2pPath(wchar_t* szOut, const wchar_t* lpszLeaf)
@@ -1122,6 +1126,292 @@ static void Test_CApi_IsSole()
 }
 
 // ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
+// 4.2.0: bodies with repeated names, blobs of every size, children by position
+// (the MsgcoreUiLayouts platform floor, gaps G1-G3)
+// ---------------------------------------------------------------------------
+
+// The name and int value of each child of the store's root, as "name=value,"
+static std::wstring CApiChildren(MsgMgrHandle hMgr)
+{
+    std::wstring str;
+    MsgFieldHandle hRoot = msgcore_mgr_root(hMgr);
+    const int n = msgcore_field_child_count(hRoot);
+    for (int i = 0; i < n; i++)
+    {
+        MsgFieldHandle h = msgcore_field_child_at(hRoot, i);
+        if (!h) { str += L"?,"; continue; }
+        long long v = 0; int bUnsigned = 0;
+        wchar_t sz[96];
+        if (msgcore_field_get_int_any(h, &v, &bUnsigned))
+            swprintf(sz, 96, L"%ls=%lld,", msgcore_field_get_name(h), v);
+        else
+            swprintf(sz, 96, L"%ls,", msgcore_field_get_name(h));
+        str += sz;
+        msgcore_field_destroy(h);
+    }
+    msgcore_field_destroy(hRoot);
+    return str;
+}
+
+static void Test_CApi_UiBodies()
+{
+    TF_CASE("append keeps children of one name apart, in order; declare does not")
+    {
+        MsgMgrHandle hMgr = msgcore_mgr_create_nn(MSGCORE_ADDR_64, 4096, 8u << 20);
+        MsgFieldHandle hRoot = msgcore_mgr_root(hMgr);
+        // G1 as found: three declares, three handles, one child
+        MsgFieldHandle a = msgcore_field_declare_int(hRoot, L"pear", 1, 0);
+        MsgFieldHandle b = msgcore_field_declare_int(hRoot, L"pear", 2, 0);
+        MsgFieldHandle c = msgcore_field_declare_int(hRoot, L"PEAR", 3, 0);
+        TF_CHECK(a && b && c);
+        msgcore_field_destroy(a); msgcore_field_destroy(b); msgcore_field_destroy(c);
+        msgcore_field_destroy(hRoot);
+        TF_CHECK(CApiChildren(hMgr) == L"pear=1,");
+
+        // Append: one child each
+        hRoot = msgcore_mgr_root(hMgr);
+        msgcore_field_truncate(hRoot);
+        msgcore_field_destroy(hRoot);
+        const wchar_t* aNames[3] = { L"pear", L"pear", L"PEAR" };
+        for (int i = 0; i < 3; i++)
+        {
+            hRoot = msgcore_mgr_root(hMgr);
+            MsgFieldHandle h = msgcore_field_append_int(hRoot, aNames[i], i + 1);
+            TF_CHECK(h != nullptr);
+            TF_CHECK(h && msgcore_field_get_int(h) == i + 1);      // the new one, not the first of its name
+            msgcore_field_destroy(h);
+            msgcore_field_destroy(hRoot);
+        }
+        TF_CHECK(CApiChildren(hMgr) == L"pear=1,pear=2,PEAR=3,");
+        msgcore_mgr_destroy(hMgr);
+    }
+
+    TF_CASE("every append type, and a live handle that reaches the tree")
+    {
+        MsgMgrHandle hMgr = msgcore_mgr_create_nn(MSGCORE_ADDR_64, 4096, 8u << 20);
+        MsgFieldHandle hRoot = msgcore_mgr_root(hMgr);
+        MsgFieldHandle h[8] = {
+            msgcore_field_append_null(hRoot, L"Rows"),
+            msgcore_field_append_int_typed(hRoot, L"Item", 0xFFFFFFFF0ll, MSGCORE_DATA_UINT64),
+            msgcore_field_append_int_typed(hRoot, L"Item", -5, MSGCORE_DATA_INT16),
+            msgcore_field_append_double(hRoot, L"Item", 2.5),
+            msgcore_field_append_bool(hRoot, L"Item", 7),
+            msgcore_field_append_wstr(hRoot, L"Item", L"caf\u00e9"),
+            msgcore_field_append_blob(hRoot, L"Item", "abc", 3),
+            msgcore_field_append_int(hRoot, L"Item", 9) };
+        const unsigned char aTypes[8] = { MSGCORE_DATA_NULL, MSGCORE_DATA_UINT64, MSGCORE_DATA_INT16, MSGCORE_DATA_DOUBLE
+                                        , MSGCORE_DATA_BOOL, MSGCORE_DATA_WSTR16, MSGCORE_DATA_BLOB16, MSGCORE_DATA_INT32 };
+        for (int i = 0; i < 8; i++)
+        {
+            TF_CHECK(h[i] != nullptr);
+            msgcore_field_destroy(h[i]);
+        }
+        msgcore_field_destroy(hRoot);
+        hRoot = msgcore_mgr_root(hMgr);
+        TF_CHECK_EQ(msgcore_field_child_count(hRoot), 8);
+        for (int i = 0; i < 8; i++)
+        {
+            MsgFieldHandle hc = msgcore_field_child_at(hRoot, i);
+            TF_CHECK(hc && msgcore_field_get_data_type(hc) == aTypes[i]);
+            msgcore_field_destroy(hc);
+        }
+        MsgFieldHandle hc = msgcore_field_child_at(hRoot, 5);
+        TF_CHECK(hc && wcscmp(msgcore_field_get_wstr(hc), L"caf\u00e9") == 0);
+        msgcore_field_destroy(hc);
+        hc = msgcore_field_child_at(hRoot, 3);
+        TF_CHECK(hc && msgcore_field_get_double(hc) == 2.5);
+        msgcore_field_destroy(hc);
+
+        // Children for the first of two equal names, then the second
+        msgcore_field_destroy(msgcore_field_append_null(hRoot, L"Row"));
+        msgcore_field_destroy(hRoot);
+        hRoot = msgcore_mgr_root(hMgr);
+        msgcore_field_destroy(msgcore_field_append_null(hRoot, L"Row"));
+        msgcore_field_destroy(hRoot);
+        hRoot = msgcore_mgr_root(hMgr);
+        MsgFieldHandle hSecond = msgcore_field_child_at(hRoot, 9);
+        TF_CHECK(hSecond && wcscmp(msgcore_field_get_name(hSecond), L"Row") == 0);
+        msgcore_field_destroy(msgcore_field_append_wstr(hSecond, L"Text", L"second"));
+        msgcore_field_destroy(hSecond);
+        msgcore_field_destroy(hRoot);
+        hRoot = msgcore_mgr_root(hMgr);
+        MsgFieldHandle hAttr = msgcore_field_child_at(hRoot, 9);
+        MsgAttrHandle  oAttr = msgcore_attr_from_field(hAttr, 1);
+        msgcore_field_destroy(msgcore_attr_declare_int(oAttr, L"sel", 1, 1));
+        msgcore_attr_destroy(oAttr);
+        msgcore_field_destroy(hAttr);
+        msgcore_field_destroy(hRoot);
+        hRoot = msgcore_mgr_root(hMgr);
+        MsgFieldHandle hFirst = msgcore_field_child_at(hRoot, 8);
+        hSecond = msgcore_field_child_at(hRoot, 9);
+        TF_CHECK_EQ(msgcore_field_child_count(hFirst), 0);
+        TF_CHECK_EQ(msgcore_field_is_attributed(hFirst), 0);
+        TF_CHECK_EQ(msgcore_field_child_count(hSecond), 1);
+        TF_CHECK_EQ(msgcore_field_is_attributed(hSecond), 1);
+        MsgFieldHandle hText = msgcore_field_child_at(hSecond, 0);
+        TF_CHECK(hText && wcscmp(msgcore_field_get_wstr(hText), L"second") == 0);
+        msgcore_field_destroy(hText);
+        msgcore_field_destroy(hFirst);
+        msgcore_field_destroy(hSecond);
+        msgcore_field_destroy(hRoot);
+        msgcore_mgr_destroy(hMgr);
+    }
+
+    TF_CASE("children by position: range, lists, a field with none, bad handles")
+    {
+        MsgMgrHandle hMgr = msgcore_mgr_create_nn(MSGCORE_ADDR_64, 4096, 8u << 20);
+        MsgFieldHandle hRoot = msgcore_mgr_root(hMgr);
+        TF_CHECK_EQ(msgcore_field_child_count(hRoot), 0);
+        TF_CHECK(msgcore_field_child_at(hRoot, 0) == nullptr);
+        TF_CHECK_EQ(msgcore_field_is_descendant(hRoot), 0);          // asking created nothing
+        msgcore_field_destroy(msgcore_field_append_int(hRoot, L"a", 1));
+        msgcore_field_destroy(hRoot);
+        hRoot = msgcore_mgr_root(hMgr);
+        MsgListHandle hList = msgcore_field_declare_list(hRoot, L"l");
+        msgcore_list_destroy(hList);
+        msgcore_field_destroy(hRoot);
+        hRoot = msgcore_mgr_root(hMgr);
+        TF_CHECK_EQ(msgcore_field_child_count(hRoot), 2);              // lists count
+        TF_CHECK(msgcore_field_child_at(hRoot, 1) == nullptr);         // but are not fields
+        TF_CHECK(msgcore_field_child_at(hRoot, 2) == nullptr);
+        TF_CHECK(msgcore_field_child_at(hRoot, -1) == nullptr);
+        TF_CHECK(msgcore_field_child_at(nullptr, 0) == nullptr);
+        TF_CHECK_EQ(msgcore_field_child_count(nullptr), 0);
+        TF_CHECK_EQ(msgcore_field_child_count((MsgFieldHandle)&hMgr), 0);
+        // Refused names add nothing
+        TF_CHECK(msgcore_field_append_int(hRoot, L"x123456789x123456789x123456789x123456789x123456789x1234567890123", 1) == nullptr);
+        TF_CHECK(msgcore_field_append_int(hRoot, nullptr, 1) == nullptr);
+        TF_CHECK(msgcore_field_append_wstr(hRoot, L"w", nullptr) == nullptr);
+        TF_CHECK(msgcore_field_append_blob(hRoot, L"b", nullptr, 4) == nullptr);
+        TF_CHECK(msgcore_field_append_blob(hRoot, L"b", "x", -1) == nullptr);
+        TF_CHECK(msgcore_field_append_int(nullptr, L"a", 1) == nullptr);
+        msgcore_field_destroy(hRoot);
+        hRoot = msgcore_mgr_root(hMgr);
+        TF_CHECK_EQ(msgcore_field_child_count(hRoot), 2);
+        // An empty name is a name: a status-bar part with no text has one
+        MsgFieldHandle hEmpty = msgcore_field_append_int(hRoot, L"", 1);
+        TF_CHECK(hEmpty && wcscmp(msgcore_field_get_name(hEmpty), L"") == 0);
+        msgcore_field_destroy(hEmpty);
+        msgcore_field_destroy(hRoot);
+        msgcore_mgr_destroy(hMgr);
+
+        // A detached copy takes appends to itself
+        MsgFieldHandle hFloat = msgcore_field_create();
+        msgcore_field_destroy(msgcore_field_append_int(hFloat, L"x", 1));
+        msgcore_field_destroy(msgcore_field_append_int(hFloat, L"x", 2));
+        TF_CHECK_EQ(msgcore_field_child_count(hFloat), 2);
+        msgcore_field_destroy(hFloat);
+    }
+
+    TF_CASE("blobs of every size: BLOB16 to 65,535 bytes, BLOB32 above, both read")
+    {
+        MsgMgrHandle hMgr = msgcore_mgr_create_nn(MSGCORE_ADDR_64, 4096, 8u << 20);
+        std::string strBig ( 70000, '\0' );
+        for (size_t i = 0; i < strBig.size(); i++) strBig[i] = (char)(i * 7 + 3);
+        const int aSizes[4] = { 0, 65535, 65536, 70000 };
+        for (int nSize : aSizes)
+        {
+            MsgFieldHandle hRoot = msgcore_mgr_root(hMgr);
+            MsgFieldHandle h = msgcore_field_append_blob(hRoot, L"Rtf", strBig.data(), nSize);
+            TF_CHECK(h != nullptr);
+            TF_CHECK(h && msgcore_field_get_data_type(h) == ( nSize <= 65535 ? MSGCORE_DATA_BLOB16 : MSGCORE_DATA_BLOB32 ));
+            msgcore_field_destroy(h);
+            msgcore_field_destroy(hRoot);
+            hRoot = msgcore_mgr_root(hMgr);
+            h = msgcore_field_child_at(hRoot, msgcore_field_child_count(hRoot) - 1);
+            int nRead = -1;
+            const void* p = msgcore_field_get_blob(h, &nRead);
+            TF_CHECK_EQ(nRead, nSize);
+            TF_CHECK(nSize == 0 || ( p && memcmp(p, strBig.data(), (size_t)nSize) == 0 ));
+            msgcore_field_destroy(h);
+            msgcore_field_destroy(hRoot);
+        }
+        // declare too: 70,000 bytes failed before 4.2.0
+        MsgFieldHandle hRoot = msgcore_mgr_root(hMgr);
+        MsgFieldHandle h = msgcore_field_declare_blob(hRoot, L"Big", strBig.data(), 70000, 1);
+        TF_CHECK(h && msgcore_field_get_data_type(h) == MSGCORE_DATA_BLOB32);
+        msgcore_field_destroy(h);
+        msgcore_field_destroy(hRoot);
+        hRoot = msgcore_mgr_root(hMgr);
+        h = msgcore_field_child(hRoot, L"Big");
+        int nRead = 0;
+        TF_CHECK(msgcore_field_get_blob(h, &nRead) != nullptr && nRead == 70000);
+        msgcore_field_destroy(h);
+        // Not a blob
+        MsgFieldHandle hInt = msgcore_field_append_int(hRoot, L"i", 1);
+        nRead = 5;
+        TF_CHECK(msgcore_field_get_blob(hInt, &nRead) == nullptr && nRead == 0);
+        msgcore_field_destroy(hInt);
+        msgcore_field_destroy(hRoot);
+        msgcore_mgr_destroy(hMgr);
+    }
+
+    TF_CASE("a body with repeated names survives save and load, in order")
+    {
+        wchar_t szPath[MAX_PATH] = { 0 };
+        MakeTempP2pPath(szPath, L"mscs_capi_uibody.p2p");
+        MsgMgrHandle hMgr = msgcore_mgr_create_nn(MSGCORE_ADDR_64, 4096, 8u << 20);
+        const wchar_t* aNames[4] = { L"Text", L"Text", L"text", L"Text" };
+        for (int i = 0; i < 4; i++)
+        {
+            MsgFieldHandle hRoot = msgcore_mgr_root(hMgr);
+            msgcore_field_destroy(msgcore_field_append_int(hRoot, aNames[i], 10 + i));
+            msgcore_field_destroy(hRoot);
+        }
+        TF_CHECK_EQ(msgcore_mgr_save(hMgr, szPath), 1);
+        msgcore_mgr_destroy(hMgr);
+        MsgMgrHandle hMgr2 = msgcore_mgr_open_file(szPath);
+        TF_CHECK(hMgr2 != nullptr);
+        if (hMgr2)
+        {
+            TF_CHECK(CApiChildren(hMgr2) == L"Text=10,Text=11,text=12,Text=13,");
+            msgcore_mgr_destroy(hMgr2);
+        }
+        _wremove(szPath);
+    }
+
+    TF_CASE("the _u8 twins: names and values in UTF-8")
+    {
+        MsgMgrHandle hMgr = msgcore_mgr_create_nn(MSGCORE_ADDR_64, 4096, 8u << 20);
+        MsgFieldHandle hRoot = msgcore_mgr_root(hMgr);
+        MsgFieldHandle h = msgcore_field_append_wstr_u8(hRoot, "Caf\xC3\xA9", "\xE4\xB8\xAD x");
+        TF_CHECK(h != nullptr);
+        msgcore_field_destroy(h);
+        msgcore_field_destroy(hRoot);
+        hRoot = msgcore_mgr_root(hMgr);
+        msgcore_field_destroy(msgcore_field_append_wstr_u8(hRoot, "Caf\xC3\xA9", "two"));
+        msgcore_field_destroy(hRoot);
+        hRoot = msgcore_mgr_root(hMgr);
+        msgcore_field_destroy(msgcore_field_append_null_u8(hRoot, "n"));
+        msgcore_field_destroy(msgcore_field_append_int_u8(hRoot, "i", 1));
+        msgcore_field_destroy(hRoot);
+        hRoot = msgcore_mgr_root(hMgr);
+        TF_CHECK_EQ(msgcore_field_child_count(hRoot), 4);
+        h = msgcore_field_child_at(hRoot, 0);
+        TF_CHECK(h && strcmp(msgcore_field_get_name_u8(h), "Caf\xC3\xA9") == 0);
+        TF_CHECK(h && strcmp(msgcore_field_get_wstr_u8(h), "\xE4\xB8\xAD x") == 0);
+        msgcore_field_destroy(h);
+        TF_CHECK(msgcore_field_append_int_u8(hRoot, nullptr, 1) == nullptr);
+        TF_CHECK(msgcore_field_append_wstr_u8(hRoot, "w", nullptr) == nullptr);
+        msgcore_field_destroy(hRoot);
+        msgcore_mgr_destroy(hMgr);
+    }
+
+    TF_CASE("msgcore_field_from_object: a C++ node, read and written through the C API")
+    {
+        P3PmsgItem oBody ( L"Msg", P3PmsgData() );
+        oBody.r_Desc() += P3PmsgItem ( L"x", P3PmsgData((INT32)7) );
+        MsgFieldHandle h = msgcore_field_from_object ( oBody.r_Object() );
+        TF_CHECK(h != nullptr);
+        TF_CHECK_EQ(msgcore_field_child_count(h), 1);
+        msgcore_field_destroy(msgcore_field_append_int(h, L"x", 8));
+        msgcore_field_destroy(h);
+        TF_CHECK_EQ((int)oBody.r_Desc().GetCount(), 2);              // the write reached the C++ node
+        TF_CHECK(msgcore_field_from_object ( P3PmsgObject() ) == nullptr);
+    }
+}
+
 void RunMsgcoreCApiSuite()
 {
     Test_CApi_TypeNames();
@@ -1137,4 +1427,5 @@ void RunMsgcoreCApiSuite()
     Test_CApi_TriggerSink();
     Test_CApi_IsSole();
     Test_CApi_HandleGuards();
+    Test_CApi_UiBodies();
 }

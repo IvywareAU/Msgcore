@@ -551,6 +551,7 @@
 ?Module@P2Pevent@@QEAAPEAV1@PEBDZZ
 ?Msg2Phys@P3PmsgObject@@QEBAPEAX_K@Z
 ?Msg2Size@P3PmsgObject@@QEBA_K_K@Z
+?msgcore_field_from_object@@YAPEAXAEBVP3PmsgObject@@@Z
 ?MsgcoreWildcard@@YA_NPEB_W0@Z
 ?Msgiomage_Duplicate@@YAPEAUVBListIOmage@@AEBU1@_K@Z
 ?Msgiomage_Duplicate@@YAPEAUVBListIOmage@@AEBU1@@Z
