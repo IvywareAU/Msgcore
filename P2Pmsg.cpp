@@ -1967,6 +1967,12 @@ P2PmsgData_var ( P3PmsgData& oData, const _variant_t& var )
       pData->u.vuInt16 = var;
     else if ( var.vt == VT_I4 )
       pData->u.vInt32 = var;
+    // NOTES: The read direction gives an INT32 cell as VT_INT on Windows
+    //        (_variant_t(int)), so a variant read here must be writable back.
+    //        Without this an MFC property grid row keeps VT_INT until the
+    //        user edits it, and a value set by program was dropped (ASSERT)
+    else if ( var.vt == VT_INT )
+      pData->u.vInt32 = var.intVal;
     else if ( var.vt == VT_UI4 )
       pData->u.vuInt32 = var;
     else if ( var.vt == VT_UINT )

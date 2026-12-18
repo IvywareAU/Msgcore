@@ -5007,6 +5007,44 @@ static void Test_VariantWideString()
 }
 
 // ---------------------------------------------------------------------------
+// P2PmsgData_var: an INT32 cell goes out and comes back. On Windows the read
+// direction makes VT_INT (_variant_t(int)), and the write direction had no
+// case for it: the value was dropped, after an ASSERT. A property grid row
+// keeps the type it was made with until its user edits it, so a value set by
+// program (UiBinding) never reached the store.
+// ---------------------------------------------------------------------------
+static void Test_VariantInt32()
+{
+    TF_CASE("P2PmsgData_var writes back the variant it read from an INT32 cell")
+    {
+        P3PmsgData oData((INT32)5);
+        _variant_t var = P2PmsgData_var(oData);
+#if defined(_WIN32)
+        TF_CHECK_EQ((int)var.vt, (int)VT_INT);
+#endif
+        var.intVal = -70000;                   // the same type, another value
+        P2PmsgData_var(oData, var);
+        TF_CHECK_EQ(oData.DataType(), (VBLockType)VBLockData_INT32);
+        TF_CHECK_EQ(oData.c_int(), -70000);
+    }
+
+    TF_CASE("P2PmsgData_var takes VT_INT and VT_I4 alike for an INT32 cell")
+    {
+        P3PmsgData oData((INT32)5);
+        _variant_t varInt;
+        varInt.vt     = VT_INT;
+        varInt.intVal = 9;
+        P2PmsgData_var(oData, varInt);
+        TF_CHECK_EQ(oData.c_int(), 9);
+        _variant_t varI4((INT32)11);
+        varI4.vt = VT_I4;
+        P2PmsgData_var(oData, varI4);
+        TF_CHECK_EQ(oData.c_int(), 11);
+        TF_CHECK_EQ(oData.DataType(), (VBLockType)VBLockData_INT32);
+    }
+}
+
+// ---------------------------------------------------------------------------
 // P3PmsgData copy semantics
 //
 // P3PmsgData owns its cell through a raw pointer and deletes it in the
@@ -8216,6 +8254,7 @@ void RunMsgcoreSuite()
     Test_Event();
     // Test_DateNormalisation() -- not ported; see the note at its former site.
     Test_VariantWideString();
+    Test_VariantInt32();
     Test_IOmageEndianSentinel();
     Test_IOmageLayoutGeneration();
     Test_ImageAddressBounds();
