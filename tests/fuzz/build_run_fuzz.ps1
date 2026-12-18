@@ -103,7 +103,7 @@ if (-not (Test-Path $source)) { Write-Error "no harness source at $source"; exit
 
 $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
 if (-not (Test-Path $vswhere)) { Write-Error 'vswhere.exe not found -- install VS 2026 with the C++ workload'; exit 1 }
-$vsdir = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+$vsdir = & $vswhere -latest -version '[18.0,19.0)' -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 if (-not $vsdir) { Write-Error 'no VS 2026 C++ toolset found'; exit 1 }
 $vcvars = Join-Path $vsdir 'VC\Auxiliary\Build\vcvars64.bat'
 
@@ -127,7 +127,7 @@ function Invoke-InVcvars([string]$cmdline) {
 # ------------------------------------------------------------------ build ----
 
 if (-not $SkipBuild -and -not $Repro) {
-    $msbuild = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1
+    $msbuild = & $vswhere -latest -version '[18.0,19.0)' -products * -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1
     if (-not $msbuild) { Write-Error 'MSBuild not found'; exit 1 }
 
     Write-Host '=== BUILD: Msgcore ReleaseLib|x64 with ASan + coverage ==='

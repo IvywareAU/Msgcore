@@ -158,7 +158,7 @@ function Fail([string]$file, [string]$msg) {
 function Find-VCTool([string]$name) {
     $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
     if (-not (Test-Path $vswhere)) { Write-Error "vswhere.exe not found at $vswhere"; exit 2 }
-    $vc = & $vswhere -latest -products * -property installationPath | Select-Object -First 1
+    $vc = & $vswhere -latest -version '[18.0,19.0)' -products * -property installationPath | Select-Object -First 1
     if (-not $vc) { Write-Error 'vswhere found no Visual Studio installation.'; exit 2 }
     $tool = Get-ChildItem -Path (Join-Path $vc 'VC\Tools\MSVC') -Recurse -Filter $name -ErrorAction SilentlyContinue |
                 Where-Object { $_.FullName -match 'Hostx64\\x64' } | Select-Object -First 1

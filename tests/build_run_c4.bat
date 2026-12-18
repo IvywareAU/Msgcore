@@ -57,7 +57,7 @@ REM  Tools install works as well as Community.
 if defined VCINSTALLDIR goto :have_vc
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
 if not exist "%VSWHERE%" goto :no_vs
-for /f "usebackq tokens=*" %%i in (`"%VSWHERE%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSDIR=%%i"
+for /f "usebackq tokens=*" %%i in (`"%VSWHERE%" -latest -version [18.0^,19.0^) -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSDIR=%%i"
 if not defined VSDIR goto :no_vs
 REM  Both streams to nul: vcvars64.bat shells out to its own copy of vswhere and
 REM  writes a harmless "not recognized" line to stderr on some installs. Its
