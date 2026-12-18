@@ -1,0 +1,8 @@
+{
+  "layout": "Progress",
+  "case": "version-absent",
+  "about": "No v attribute reads as version 1",
+  "expect": [
+    {"receiver":"bar","accept":true,"state":{"Lower":0,"Upper":100,"Pos":40,"State":1,"Marquee":0}}
+  ]
+}

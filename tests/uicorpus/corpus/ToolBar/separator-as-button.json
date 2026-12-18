@@ -1,0 +1,8 @@
+{
+  "layout": "ToolBar",
+  "case": "separator-as-button",
+  "about": "50 is a separator",
+  "expect": [
+    {"receiver":"six","accept":false}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "id-text",
+  "about": "An ID as text",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

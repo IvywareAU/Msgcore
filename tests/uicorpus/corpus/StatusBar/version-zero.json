@@ -1,0 +1,8 @@
+{
+  "layout": "StatusBar",
+  "case": "version-zero",
+  "about": "A version that never existed",
+  "expect": [
+    {"receiver":"bar","accept":false}
+  ]
+}

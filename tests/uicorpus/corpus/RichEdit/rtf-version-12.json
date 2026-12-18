@@ -1,0 +1,9 @@
+{
+  "layout": "RichEdit",
+  "case": "rtf-version-12",
+  "about": "Version 12 is not version 1",
+  "expect": [
+    {"receiver":"plain","accept":true,"state":{"Text":"safe text","Sel":0,"SelEnd":0,"ReadOnly":0}},
+    {"receiver":"formatting","accept":false}
+  ]
+}

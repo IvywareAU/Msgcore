@@ -1,0 +1,9 @@
+{
+  "layout": "Edit",
+  "case": "sel-negative",
+  "about": "Sel below 0",
+  "expect": [
+    {"receiver":"multi-line","accept":false},
+    {"receiver":"limit-10","accept":false}
+  ]
+}

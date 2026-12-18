@@ -1,0 +1,9 @@
+{
+  "layout": "Edit",
+  "case": "empty",
+  "about": "An empty body clears the text and everything else",
+  "expect": [
+    {"receiver":"multi-line","accept":true,"state":{"Text":"","Sel":0,"SelEnd":0,"ReadOnly":0}},
+    {"receiver":"limit-10","accept":true,"state":{"Text":"","Sel":0,"SelEnd":0,"ReadOnly":0}}
+  ]
+}

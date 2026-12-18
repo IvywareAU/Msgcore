@@ -1,0 +1,8 @@
+{
+  "layout": "HotKey",
+  "case": "version-uint8",
+  "about": "v in another integer type",
+  "expect": [
+    {"receiver":"field","accept":true,"state":{"Key":67,"Mods":0}}
+  ]
+}

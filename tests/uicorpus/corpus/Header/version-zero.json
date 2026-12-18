@@ -1,0 +1,9 @@
+{
+  "layout": "Header",
+  "case": "version-zero",
+  "about": "A version that never existed",
+  "expect": [
+    {"receiver":"three-columns","accept":false},
+    {"receiver":"four-columns","accept":false}
+  ]
+}

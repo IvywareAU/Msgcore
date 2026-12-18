@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "side-float-id",
+  "about": "A floating window is Float, not a side",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "layout": "StatusBar",
+  "case": "empty",
+  "about": "A bar has at least one part",
+  "expect": [
+    {"receiver":"bar","accept":false}
+  ]
+}

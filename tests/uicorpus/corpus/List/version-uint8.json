@@ -1,0 +1,14 @@
+{
+  "layout": "List",
+  "case": "version-uint8",
+  "about": "v in another integer type",
+  "expect": [
+    {"receiver":"drop-down","accept":true,"state":{"entries":[{"text":"alpha","data":"10"},{"text":"beta","data":"78187493530"},{"text":"gamma","data":"0"}],"CurSel":-1}},
+    {"receiver":"drop-down-images","accept":true,"state":{"entries":[{"text":"alpha","data":"10","img":-1,"simg":-1,"ovl":0,"ind":0},{"text":"beta","data":"78187493530","img":-1,"simg":-1,"ovl":0,"ind":0},{"text":"gamma","data":"0","img":-1,"simg":-1,"ovl":0,"ind":0}],"CurSel":-1}},
+    {"receiver":"single","accept":true,"state":{"entries":[{"text":"alpha","data":"10"},{"text":"beta","data":"78187493530"},{"text":"gamma","data":"0"}],"selected":[]}},
+    {"receiver":"multiple","accept":true,"state":{"entries":[{"text":"alpha","data":"10"},{"text":"beta","data":"78187493530"},{"text":"gamma","data":"0"}],"selected":[],"Caret":0}},
+    {"receiver":"none","accept":true,"state":{"entries":[{"text":"alpha","data":"10"},{"text":"beta","data":"78187493530"},{"text":"gamma","data":"0"}],"selected":[]}},
+    {"receiver":"checks-2","accept":true,"state":{"entries":[{"text":"alpha","data":"10","chk":0,"dis":0},{"text":"beta","data":"78187493530","chk":0,"dis":0},{"text":"gamma","data":"0","chk":0,"dis":0}],"selected":[]}},
+    {"receiver":"checks-3","accept":true,"state":{"entries":[{"text":"alpha","data":"10","chk":0,"dis":0},{"text":"beta","data":"78187493530","chk":0,"dis":0},{"text":"gamma","data":"0","chk":0,"dis":0}],"selected":[]}}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "layout": "HotKey",
+  "case": "key-256",
+  "about": "Keys are 0 to 255",
+  "expect": [
+    {"receiver":"field","accept":false}
+  ]
+}

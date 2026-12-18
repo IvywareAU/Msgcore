@@ -1,0 +1,8 @@
+{
+  "layout": "Tabs",
+  "case": "version-newer",
+  "about": "v above the reader's version",
+  "expect": [
+    {"receiver":"tabs","accept":false}
+  ]
+}

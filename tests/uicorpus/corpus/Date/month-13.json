@@ -1,0 +1,11 @@
+{
+  "layout": "Date",
+  "case": "month-13",
+  "about": "Month 13",
+  "expect": [
+    {"receiver":"picker","accept":false},
+    {"receiver":"picker-or-none","accept":false},
+    {"receiver":"calendar","accept":false},
+    {"receiver":"calendar-10-days","accept":false}
+  ]
+}

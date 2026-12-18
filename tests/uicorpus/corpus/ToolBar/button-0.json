@@ -1,0 +1,8 @@
+{
+  "layout": "ToolBar",
+  "case": "button-0",
+  "about": "0 is a plain separator, so it needs sep",
+  "expect": [
+    {"receiver":"six","accept":false}
+  ]
+}

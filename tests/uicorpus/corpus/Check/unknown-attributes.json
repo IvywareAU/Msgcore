@@ -1,0 +1,10 @@
+{
+  "layout": "Check",
+  "case": "unknown-attributes",
+  "about": "Attributes no layout knows, and the adapter's own, are ignored",
+  "expect": [
+    {"receiver":"two-state","accept":true,"state":{"Check":0}},
+    {"receiver":"three-state","accept":true,"state":{"Check":0}},
+    {"receiver":"radio","accept":true,"state":{"Check":0}}
+  ]
+}

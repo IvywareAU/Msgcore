@@ -1,0 +1,10 @@
+{
+  "layout": "Range",
+  "case": "slider-body",
+  "about": "Every field a slider writes; the others take what they know",
+  "expect": [
+    {"receiver":"slider","accept":true,"canonical":true,"state":{"Lower":-10,"Upper":90,"Pos":40,"Page":25,"Line":5}},
+    {"receiver":"spin","accept":true,"state":{"Lower":-10,"Upper":90,"Pos":40,"Base":10}},
+    {"receiver":"scroll-bar","accept":true,"state":{"Lower":-10,"Upper":90,"Pos":40,"Page":25}}
+  ]
+}

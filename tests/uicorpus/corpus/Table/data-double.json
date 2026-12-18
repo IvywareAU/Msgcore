@@ -1,0 +1,8 @@
+{
+  "layout": "Table",
+  "case": "data-double",
+  "about": "Item data that is no integer",
+  "expect": [
+    {"receiver":"report","accept":false}
+  ]
+}

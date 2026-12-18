@@ -1,0 +1,9 @@
+{
+  "layout": "Address",
+  "case": "number-256",
+  "about": "Over 255",
+  "expect": [
+    {"receiver":"any","accept":false},
+    {"receiver":"first-field-10-to-20","accept":false}
+  ]
+}

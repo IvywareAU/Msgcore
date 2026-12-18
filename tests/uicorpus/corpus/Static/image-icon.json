@@ -1,0 +1,10 @@
+{
+  "layout": "Static",
+  "case": "image-icon",
+  "about": "An icon the receiver has",
+  "expect": [
+    {"receiver":"label","accept":false},
+    {"receiver":"icon","accept":true,"state":{"Image":1,"ImageId":32516}},
+    {"receiver":"bitmap","accept":false}
+  ]
+}

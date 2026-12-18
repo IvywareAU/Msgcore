@@ -1,0 +1,8 @@
+{
+  "layout": "BandBar",
+  "case": "full",
+  "about": "Another order, a line break (1) and a hidden band (8)",
+  "expect": [
+    {"receiver":"four","accept":true,"canonical":true,"state":{"bands":[{"id":103,"cx":120,"state":0},{"id":101,"cx":60,"state":0},{"id":104,"cx":200,"state":1},{"id":102,"cx":80,"state":8}]}}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "layout": "Tabs",
+  "case": "cursel-text",
+  "about": "CurSel as text",
+  "expect": [
+    {"receiver":"tabs","accept":false}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "side-twice",
+  "about": "One side in two sites",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

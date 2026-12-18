@@ -1,0 +1,10 @@
+{
+  "layout": "Static",
+  "case": "text-8193",
+  "about": "One longer: refused, not cut",
+  "expect": [
+    {"receiver":"label","accept":false},
+    {"receiver":"icon","accept":false},
+    {"receiver":"bitmap","accept":false}
+  ]
+}

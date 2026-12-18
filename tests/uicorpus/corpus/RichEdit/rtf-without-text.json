@@ -1,0 +1,9 @@
+{
+  "layout": "RichEdit",
+  "case": "rtf-without-text",
+  "about": "Rtf never goes without Text, whoever reads it",
+  "expect": [
+    {"receiver":"plain","accept":false},
+    {"receiver":"formatting","accept":false}
+  ]
+}

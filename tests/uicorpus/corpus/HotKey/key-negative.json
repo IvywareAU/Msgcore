@@ -1,0 +1,8 @@
+{
+  "layout": "HotKey",
+  "case": "key-negative",
+  "about": "Below 0",
+  "expect": [
+    {"receiver":"field","accept":false}
+  ]
+}

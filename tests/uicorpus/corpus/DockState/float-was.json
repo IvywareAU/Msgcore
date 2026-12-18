@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "float-was",
+  "about": "A floating window with a kept place only",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

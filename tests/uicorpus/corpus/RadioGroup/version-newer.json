@@ -1,0 +1,8 @@
+{
+  "layout": "RadioGroup",
+  "case": "version-newer",
+  "about": "v above the reader's version",
+  "expect": [
+    {"receiver":"four","accept":false}
+  ]
+}

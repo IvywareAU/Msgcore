@@ -1,0 +1,9 @@
+{
+  "layout": "Edit",
+  "case": "two-parts",
+  "about": "Several Text items are one text, in order",
+  "expect": [
+    {"receiver":"multi-line","accept":true,"state":{"Text":"abcdef","Sel":0,"SelEnd":0,"ReadOnly":0}},
+    {"receiver":"limit-10","accept":true,"state":{"Text":"abcdef","Sel":0,"SelEnd":0,"ReadOnly":0}}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "side-not-enabled",
+  "about": "303 docks at the top and the bottom only",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

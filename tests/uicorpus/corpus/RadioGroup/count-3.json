@@ -1,0 +1,8 @@
+{
+  "layout": "RadioGroup",
+  "case": "count-3",
+  "about": "The two sides do not have the same group",
+  "expect": [
+    {"receiver":"four","accept":false}
+  ]
+}

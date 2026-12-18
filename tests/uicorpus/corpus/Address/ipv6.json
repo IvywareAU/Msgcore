@@ -1,0 +1,9 @@
+{
+  "layout": "Address",
+  "case": "ipv6",
+  "about": "IPv6 is not in this layout",
+  "expect": [
+    {"receiver":"any","accept":false},
+    {"receiver":"first-field-10-to-20","accept":false}
+  ]
+}

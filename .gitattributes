@@ -10,3 +10,7 @@
 
 *.sh             text eol=lf
 tools/hooks/**   text eol=lf
+
+# The UI layout corpus (tests/uicorpus): bodies and the text corpusdump compares them
+# with, kept byte for byte on every platform. BODIES.txt and the .json are LF.
+tests/uicorpus/corpus/** -text

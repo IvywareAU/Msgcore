@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "place-kept",
+  "about": "Was is where a bar goes back to when it is docked again",
+  "expect": [
+    {"receiver":"frame","accept":true,"state":{"sites":[{"side":"top","rows":[[303]]},{"side":"float","rows":[[302]]},{"side":"float","rows":[[301]]}],"bars":[{"id":301,"vis":1},{"id":302,"vis":1},{"id":303,"vis":1},{"id":59393,"vis":1}]}}
+  ]
+}

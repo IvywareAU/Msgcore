@@ -1,0 +1,9 @@
+{
+  "layout": "Header",
+  "case": "order-number",
+  "about": "Order is not a blob",
+  "expect": [
+    {"receiver":"three-columns","accept":false},
+    {"receiver":"four-columns","accept":false}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "layout": "Edit",
+  "case": "text-10",
+  "about": "Exactly the small receiver's limit",
+  "expect": [
+    {"receiver":"multi-line","accept":true,"state":{"Text":"0123456789","Sel":0,"SelEnd":0,"ReadOnly":0}},
+    {"receiver":"limit-10","accept":true,"state":{"Text":"0123456789","Sel":0,"SelEnd":0,"ReadOnly":0}}
+  ]
+}

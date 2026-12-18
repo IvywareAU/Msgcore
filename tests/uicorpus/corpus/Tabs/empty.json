@@ -1,0 +1,8 @@
+{
+  "layout": "Tabs",
+  "case": "empty",
+  "about": "No tabs",
+  "expect": [
+    {"receiver":"tabs","accept":true,"state":{"tabs":[],"CurSel":-1}}
+  ]
+}

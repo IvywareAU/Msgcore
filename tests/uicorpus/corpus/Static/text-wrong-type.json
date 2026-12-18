@@ -1,0 +1,10 @@
+{
+  "layout": "Static",
+  "case": "text-wrong-type",
+  "about": "Text as a number",
+  "expect": [
+    {"receiver":"label","accept":false},
+    {"receiver":"icon","accept":false},
+    {"receiver":"bitmap","accept":false}
+  ]
+}

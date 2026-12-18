@@ -1,0 +1,9 @@
+{
+  "layout": "Edit",
+  "case": "sel-only",
+  "about": "SelEnd absent reads as Sel",
+  "expect": [
+    {"receiver":"multi-line","accept":true,"state":{"Text":"abc","Sel":2,"SelEnd":2,"ReadOnly":0}},
+    {"receiver":"limit-10","accept":true,"state":{"Text":"abc","Sel":2,"SelEnd":2,"ReadOnly":0}}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "layout": "RichEdit",
+  "case": "rtf-colour-9999",
+  "about": "A colour number over 1023",
+  "expect": [
+    {"receiver":"plain","accept":true,"state":{"Text":"safe text","Sel":0,"SelEnd":0,"ReadOnly":0}},
+    {"receiver":"formatting","accept":false}
+  ]
+}

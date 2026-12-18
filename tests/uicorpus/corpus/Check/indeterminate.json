@@ -1,0 +1,11 @@
+{
+  "layout": "Check",
+  "case": "indeterminate",
+  "about": "2, for a receiver with three states only",
+  "expect": [
+    {"receiver":"two-state","accept":false},
+    {"receiver":"three-state","accept":true,"canonical":true,"state":{"Check":2}},
+    {"receiver":"radio","accept":false},
+    {"receiver":"push","accept":false}
+  ]
+}

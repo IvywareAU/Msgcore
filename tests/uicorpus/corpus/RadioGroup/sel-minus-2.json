@@ -1,0 +1,8 @@
+{
+  "layout": "RadioGroup",
+  "case": "sel-minus-2",
+  "about": "Below none",
+  "expect": [
+    {"receiver":"four","accept":false}
+  ]
+}

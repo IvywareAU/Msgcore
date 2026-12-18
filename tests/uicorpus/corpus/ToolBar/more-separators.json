@@ -1,0 +1,8 @@
+{
+  "layout": "ToolBar",
+  "case": "more-separators",
+  "about": "Plain separators are made as needed",
+  "expect": [
+    {"receiver":"six","accept":true,"state":{"buttons":[{"id":11,"state":4},{"id":0,"sep":8,"state":4},{"id":12,"state":4},{"id":0,"sep":10,"state":4},{"id":13,"state":4},{"id":50,"sep":90,"state":4},{"id":14,"state":4}]}}
+  ]
+}

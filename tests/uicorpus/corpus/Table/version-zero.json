@@ -1,0 +1,8 @@
+{
+  "layout": "Table",
+  "case": "version-zero",
+  "about": "A version that never existed",
+  "expect": [
+    {"receiver":"report","accept":false}
+  ]
+}

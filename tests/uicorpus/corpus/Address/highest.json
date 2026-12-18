@@ -1,0 +1,9 @@
+{
+  "layout": "Address",
+  "case": "highest",
+  "about": "255.255.255.255",
+  "expect": [
+    {"receiver":"any","accept":true,"state":{"Address":"255.255.255.255"}},
+    {"receiver":"first-field-10-to-20","accept":false}
+  ]
+}

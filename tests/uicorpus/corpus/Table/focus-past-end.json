@@ -1,0 +1,8 @@
+{
+  "layout": "Table",
+  "case": "focus-past-end",
+  "about": "Focus names no row",
+  "expect": [
+    {"receiver":"report","accept":false}
+  ]
+}

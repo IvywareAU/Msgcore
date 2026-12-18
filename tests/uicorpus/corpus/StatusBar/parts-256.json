@@ -1,0 +1,8 @@
+{
+  "layout": "StatusBar",
+  "case": "parts-256",
+  "about": "More than 255 parts",
+  "expect": [
+    {"receiver":"bar","accept":false}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "layout": "RichEdit",
+  "case": "two-parts",
+  "about": "Several Text items are one text",
+  "expect": [
+    {"receiver":"plain","accept":true,"state":{"Text":"abcdef","Sel":0,"SelEnd":0,"ReadOnly":0}},
+    {"receiver":"formatting","accept":true,"state":{"Text":"abcdef","Sel":0,"SelEnd":0,"ReadOnly":0,"bold":[]}}
+  ]
+}

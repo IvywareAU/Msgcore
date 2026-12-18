@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "version-wrong-type",
+  "about": "v as text",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

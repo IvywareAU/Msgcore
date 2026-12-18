@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "cx-alone",
+  "about": "cx and cy go together",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

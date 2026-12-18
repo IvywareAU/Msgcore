@@ -1,0 +1,10 @@
+{
+  "layout": "Static",
+  "case": "version-uint8",
+  "about": "v in another integer type",
+  "expect": [
+    {"receiver":"label","accept":true,"state":{"Text":""}},
+    {"receiver":"icon","accept":true,"state":{"Image":1,"ImageId":32513}},
+    {"receiver":"bitmap","accept":true,"state":{"Image":2,"ImageId":32753}}
+  ]
+}

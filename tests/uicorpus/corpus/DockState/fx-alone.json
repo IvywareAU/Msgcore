@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "fx-alone",
+  "about": "fx and fy go together",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

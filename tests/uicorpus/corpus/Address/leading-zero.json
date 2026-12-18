@@ -1,0 +1,9 @@
+{
+  "layout": "Address",
+  "case": "leading-zero",
+  "about": "Some readers take 010 for octal",
+  "expect": [
+    {"receiver":"any","accept":false},
+    {"receiver":"first-field-10-to-20","accept":false}
+  ]
+}

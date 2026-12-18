@@ -1,0 +1,11 @@
+{
+  "layout": "Date",
+  "case": "not-leap",
+  "about": "2026-02-29",
+  "expect": [
+    {"receiver":"picker","accept":false},
+    {"receiver":"picker-or-none","accept":false},
+    {"receiver":"calendar","accept":false},
+    {"receiver":"calendar-10-days","accept":false}
+  ]
+}

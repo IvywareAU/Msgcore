@@ -1,0 +1,8 @@
+{
+  "layout": "Progress",
+  "case": "pos-wrong-type",
+  "about": "Pos as text",
+  "expect": [
+    {"receiver":"bar","accept":false}
+  ]
+}

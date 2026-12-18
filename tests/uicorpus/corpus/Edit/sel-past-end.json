@@ -1,0 +1,9 @@
+{
+  "layout": "Edit",
+  "case": "sel-past-end",
+  "about": "Sel after the text",
+  "expect": [
+    {"receiver":"multi-line","accept":false},
+    {"receiver":"limit-10","accept":false}
+  ]
+}

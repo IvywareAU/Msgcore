@@ -1,0 +1,10 @@
+{
+  "layout": "Range",
+  "case": "line-negative",
+  "about": "Line below 0.  Only a slider reads Line",
+  "expect": [
+    {"receiver":"slider","accept":false},
+    {"receiver":"spin","accept":true,"state":{"Lower":0,"Upper":100,"Pos":0,"Base":10}},
+    {"receiver":"scroll-bar","accept":true,"state":{"Lower":0,"Upper":100,"Pos":0,"Page":0}}
+  ]
+}

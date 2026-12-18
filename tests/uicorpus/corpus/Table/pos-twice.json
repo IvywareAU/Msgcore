@@ -1,0 +1,8 @@
+{
+  "layout": "Table",
+  "case": "pos-twice",
+  "about": "Two columns in one position",
+  "expect": [
+    {"receiver":"report","accept":false}
+  ]
+}

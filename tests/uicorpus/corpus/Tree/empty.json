@@ -1,0 +1,9 @@
+{
+  "layout": "Tree",
+  "case": "empty",
+  "about": "No items: the tree is cleared",
+  "expect": [
+    {"receiver":"plain","accept":true,"state":{"items":[]}},
+    {"receiver":"checks","accept":true,"state":{"items":[]}}
+  ]
+}

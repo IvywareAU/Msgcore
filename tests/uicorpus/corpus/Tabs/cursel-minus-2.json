@@ -1,0 +1,8 @@
+{
+  "layout": "Tabs",
+  "case": "cursel-minus-2",
+  "about": "Below none",
+  "expect": [
+    {"receiver":"tabs","accept":false}
+  ]
+}

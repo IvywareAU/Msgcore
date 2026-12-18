@@ -1,0 +1,9 @@
+{
+  "layout": "Header",
+  "case": "version-wrong-type",
+  "about": "v as text",
+  "expect": [
+    {"receiver":"three-columns","accept":false},
+    {"receiver":"four-columns","accept":false}
+  ]
+}

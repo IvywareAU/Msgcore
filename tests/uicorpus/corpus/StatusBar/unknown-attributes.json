@@ -1,0 +1,8 @@
+{
+  "layout": "StatusBar",
+  "case": "unknown-attributes",
+  "about": "Attributes no layout knows, and the adapter's own, are ignored",
+  "expect": [
+    {"receiver":"bar","accept":true,"state":{"parts":[{"text":"Ready","edge":-1,"style":0}]}}
+  ]
+}

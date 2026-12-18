@@ -1,0 +1,9 @@
+{
+  "layout": "RichEdit",
+  "case": "empty",
+  "about": "An empty body clears it",
+  "expect": [
+    {"receiver":"plain","accept":true,"state":{"Text":"","Sel":0,"SelEnd":0,"ReadOnly":0}},
+    {"receiver":"formatting","accept":true,"state":{"Text":"","Sel":0,"SelEnd":0,"ReadOnly":0,"bold":[]}}
+  ]
+}

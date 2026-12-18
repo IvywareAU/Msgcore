@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "bar-twice",
+  "about": "Described twice",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

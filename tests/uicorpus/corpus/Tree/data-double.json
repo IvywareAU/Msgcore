@@ -1,0 +1,9 @@
+{
+  "layout": "Tree",
+  "case": "data-double",
+  "about": "Item data that is no integer, deep in the tree",
+  "expect": [
+    {"receiver":"plain","accept":false},
+    {"receiver":"checks","accept":false}
+  ]
+}

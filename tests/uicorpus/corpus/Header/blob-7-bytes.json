@@ -1,0 +1,9 @@
+{
+  "layout": "Header",
+  "case": "blob-7-bytes",
+  "about": "Not whole integers",
+  "expect": [
+    {"receiver":"three-columns","accept":false},
+    {"receiver":"four-columns","accept":false}
+  ]
+}

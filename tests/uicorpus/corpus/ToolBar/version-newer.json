@@ -1,0 +1,8 @@
+{
+  "layout": "ToolBar",
+  "case": "version-newer",
+  "about": "v above the reader's version",
+  "expect": [
+    {"receiver":"six","accept":false}
+  ]
+}

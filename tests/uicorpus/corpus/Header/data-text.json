@@ -1,0 +1,9 @@
+{
+  "layout": "Header",
+  "case": "data-text",
+  "about": "Widths as text",
+  "expect": [
+    {"receiver":"three-columns","accept":false},
+    {"receiver":"four-columns","accept":false}
+  ]
+}

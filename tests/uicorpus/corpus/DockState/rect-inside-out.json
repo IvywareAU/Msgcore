@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "rect-inside-out",
+  "about": "dr is not left of dl",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

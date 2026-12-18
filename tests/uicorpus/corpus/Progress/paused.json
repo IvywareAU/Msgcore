@@ -1,0 +1,8 @@
+{
+  "layout": "Progress",
+  "case": "paused",
+  "about": "State 3",
+  "expect": [
+    {"receiver":"bar","accept":true,"state":{"Lower":0,"Upper":100,"Pos":70,"State":3,"Marquee":0}}
+  ]
+}

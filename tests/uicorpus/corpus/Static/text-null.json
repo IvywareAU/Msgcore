@@ -1,0 +1,10 @@
+{
+  "layout": "Static",
+  "case": "text-null",
+  "about": "A NULL cell is an empty text",
+  "expect": [
+    {"receiver":"label","accept":true,"state":{"Text":""}},
+    {"receiver":"icon","accept":true,"state":{"Image":1,"ImageId":32513}},
+    {"receiver":"bitmap","accept":true,"state":{"Image":2,"ImageId":32753}}
+  ]
+}

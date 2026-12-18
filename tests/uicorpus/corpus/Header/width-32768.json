@@ -1,0 +1,9 @@
+{
+  "layout": "Header",
+  "case": "width-32768",
+  "about": "Width over 32,767",
+  "expect": [
+    {"receiver":"three-columns","accept":false},
+    {"receiver":"four-columns","accept":false}
+  ]
+}

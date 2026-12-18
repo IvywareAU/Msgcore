@@ -1,0 +1,8 @@
+{
+  "layout": "StatusBar",
+  "case": "style-owner",
+  "about": "0x1000, drawn by the program, has no text to carry",
+  "expect": [
+    {"receiver":"bar","accept":false}
+  ]
+}

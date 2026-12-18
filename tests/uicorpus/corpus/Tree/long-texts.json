@@ -1,0 +1,9 @@
+{
+  "layout": "Tree",
+  "case": "long-texts",
+  "about": "Items of 64 and 700 characters, one in the other",
+  "expect": [
+    {"receiver":"plain","accept":true,"state":{"items":[{"text":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa","data":"1","sel":0,"exp":0,"children":[{"text":{"utf8Bytes":700,"fnv1a":"c83ae077"},"data":"2","sel":0,"more":0}]}]}},
+    {"receiver":"checks","accept":true,"state":{"items":[{"text":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa","data":"1","sel":0,"chk":0,"exp":0,"children":[{"text":{"utf8Bytes":700,"fnv1a":"c83ae077"},"data":"2","sel":0,"chk":0,"more":0}]}]}}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "layout": "Address",
+  "case": "empty-text",
+  "about": "An empty text is blank too, as a writer puts it",
+  "expect": [
+    {"receiver":"any","accept":true,"canonical":true,"state":{"Address":""}},
+    {"receiver":"first-field-10-to-20","accept":true,"canonical":true,"state":{"Address":""}}
+  ]
+}

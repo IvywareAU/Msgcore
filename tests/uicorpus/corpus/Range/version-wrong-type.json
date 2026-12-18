@@ -1,0 +1,10 @@
+{
+  "layout": "Range",
+  "case": "version-wrong-type",
+  "about": "v as text",
+  "expect": [
+    {"receiver":"slider","accept":false},
+    {"receiver":"spin","accept":false},
+    {"receiver":"scroll-bar","accept":false}
+  ]
+}

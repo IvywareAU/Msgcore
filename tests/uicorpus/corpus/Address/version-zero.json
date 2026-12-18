@@ -1,0 +1,9 @@
+{
+  "layout": "Address",
+  "case": "version-zero",
+  "about": "A version that never existed",
+  "expect": [
+    {"receiver":"any","accept":false},
+    {"receiver":"first-field-10-to-20","accept":false}
+  ]
+}

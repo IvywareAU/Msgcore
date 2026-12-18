@@ -1,0 +1,8 @@
+{
+  "layout": "RadioGroup",
+  "case": "sel-4",
+  "about": "Past the last button",
+  "expect": [
+    {"receiver":"four","accept":false}
+  ]
+}

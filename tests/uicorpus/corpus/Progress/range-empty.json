@@ -1,0 +1,8 @@
+{
+  "layout": "Progress",
+  "case": "range-empty",
+  "about": "Upper must be above Lower",
+  "expect": [
+    {"receiver":"bar","accept":false}
+  ]
+}

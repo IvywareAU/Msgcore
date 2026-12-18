@@ -1,0 +1,9 @@
+{
+  "layout": "Tree",
+  "case": "check-2",
+  "about": "No such check",
+  "expect": [
+    {"receiver":"plain","accept":false},
+    {"receiver":"checks","accept":false}
+  ]
+}

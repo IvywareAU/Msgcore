@@ -1,0 +1,10 @@
+{
+  "layout": "Range",
+  "case": "range-widest",
+  "about": "Wider than 2,147,483,647",
+  "expect": [
+    {"receiver":"slider","accept":false},
+    {"receiver":"spin","accept":true,"state":{"Lower":-2147483648,"Upper":2147483647,"Pos":0,"Base":10}},
+    {"receiver":"scroll-bar","accept":false}
+  ]
+}

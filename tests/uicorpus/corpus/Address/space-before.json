@@ -1,0 +1,9 @@
+{
+  "layout": "Address",
+  "case": "space-before",
+  "about": "Nothing before it",
+  "expect": [
+    {"receiver":"any","accept":false},
+    {"receiver":"first-field-10-to-20","accept":false}
+  ]
+}

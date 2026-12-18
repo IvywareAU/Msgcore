@@ -1,0 +1,9 @@
+{
+  "layout": "RichEdit",
+  "case": "rtf-rich",
+  "about": "Fonts, colours, a bullet, a tab, Unicode and an escaped brace",
+  "expect": [
+    {"receiver":"plain","accept":true,"state":{"Text":"aé{\u000d\u000ab\u0009c","Sel":0,"SelEnd":0,"ReadOnly":0}},
+    {"receiver":"formatting","accept":true,"state":{"Text":"aé{\u000d\u000ab\u0009c","Sel":0,"SelEnd":0,"ReadOnly":0,"bold":[[4,7]]}}
+  ]
+}

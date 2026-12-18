@@ -1,0 +1,9 @@
+{
+  "layout": "Tree",
+  "case": "exp-no-children",
+  "about": "exp means nothing on an item without children",
+  "expect": [
+    {"receiver":"plain","accept":true,"state":{"items":[{"text":"a","data":"1","sel":0,"more":0}]}},
+    {"receiver":"checks","accept":true,"state":{"items":[{"text":"a","data":"1","sel":0,"chk":0,"more":0}]}}
+  ]
+}

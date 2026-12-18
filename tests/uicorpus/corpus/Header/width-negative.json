@@ -1,0 +1,9 @@
+{
+  "layout": "Header",
+  "case": "width-negative",
+  "about": "Width below 0",
+  "expect": [
+    {"receiver":"three-columns","accept":false},
+    {"receiver":"four-columns","accept":false}
+  ]
+}

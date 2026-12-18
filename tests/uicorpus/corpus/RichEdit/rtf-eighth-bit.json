@@ -1,0 +1,9 @@
+{
+  "layout": "RichEdit",
+  "case": "rtf-eighth-bit",
+  "about": "A byte over 126",
+  "expect": [
+    {"receiver":"plain","accept":true,"state":{"Text":"safe text","Sel":0,"SelEnd":0,"ReadOnly":0}},
+    {"receiver":"formatting","accept":false}
+  ]
+}

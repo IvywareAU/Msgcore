@@ -1,0 +1,8 @@
+{
+  "layout": "Table",
+  "case": "columns-513",
+  "about": "More than 512 columns",
+  "expect": [
+    {"receiver":"report","accept":false}
+  ]
+}

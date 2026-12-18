@@ -1,0 +1,8 @@
+{
+  "layout": "Progress",
+  "case": "pos-under",
+  "about": "Pos below Lower",
+  "expect": [
+    {"receiver":"bar","accept":false}
+  ]
+}

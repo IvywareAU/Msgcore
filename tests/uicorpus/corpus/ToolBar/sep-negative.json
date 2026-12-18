@@ -1,0 +1,8 @@
+{
+  "layout": "ToolBar",
+  "case": "sep-negative",
+  "about": "A width below 0",
+  "expect": [
+    {"receiver":"six","accept":false}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "layout": "HotKey",
+  "case": "version-newer",
+  "about": "v above the reader's version",
+  "expect": [
+    {"receiver":"field","accept":false}
+  ]
+}

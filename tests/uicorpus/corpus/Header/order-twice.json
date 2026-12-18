@@ -1,0 +1,9 @@
+{
+  "layout": "Header",
+  "case": "order-twice",
+  "about": "A column in two places",
+  "expect": [
+    {"receiver":"three-columns","accept":false},
+    {"receiver":"four-columns","accept":false}
+  ]
+}

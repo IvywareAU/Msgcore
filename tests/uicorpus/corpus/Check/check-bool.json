@@ -1,0 +1,11 @@
+{
+  "layout": "Check",
+  "case": "check-bool",
+  "about": "A BOOL is not an integer",
+  "expect": [
+    {"receiver":"two-state","accept":false},
+    {"receiver":"three-state","accept":false},
+    {"receiver":"radio","accept":false},
+    {"receiver":"push","accept":false}
+  ]
+}

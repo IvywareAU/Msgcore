@@ -1,0 +1,14 @@
+{
+  "layout": "List",
+  "case": "image-minus-2",
+  "about": "-1 is none; below it is nothing",
+  "expect": [
+    {"receiver":"drop-down","accept":true,"state":{"entries":[{"text":"one","data":"1"},{"text":"two","data":"2"}],"CurSel":-1}},
+    {"receiver":"drop-down-images","accept":false},
+    {"receiver":"single","accept":true,"state":{"entries":[{"text":"one","data":"1"},{"text":"two","data":"2"}],"selected":[]}},
+    {"receiver":"multiple","accept":true,"state":{"entries":[{"text":"one","data":"1"},{"text":"two","data":"2"}],"selected":[],"Caret":0}},
+    {"receiver":"none","accept":true,"state":{"entries":[{"text":"one","data":"1"},{"text":"two","data":"2"}],"selected":[]}},
+    {"receiver":"checks-2","accept":true,"state":{"entries":[{"text":"one","data":"1","chk":0,"dis":0},{"text":"two","data":"2","chk":0,"dis":0}],"selected":[]}},
+    {"receiver":"checks-3","accept":true,"state":{"entries":[{"text":"one","data":"1","chk":0,"dis":0},{"text":"two","data":"2","chk":0,"dis":0}],"selected":[]}}
+  ]
+}

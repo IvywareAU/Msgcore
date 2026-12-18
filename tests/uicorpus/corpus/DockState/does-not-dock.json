@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "does-not-dock",
+  "about": "The status bar cannot be docked",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "layout": "Progress",
+  "case": "lower-int64",
+  "about": "A 64-bit integer",
+  "expect": [
+    {"receiver":"bar","accept":false}
+  ]
+}

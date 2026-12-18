@@ -1,0 +1,11 @@
+{
+  "layout": "Check",
+  "case": "unchecked",
+  "about": "0",
+  "expect": [
+    {"receiver":"two-state","accept":true,"canonical":true,"state":{"Check":0}},
+    {"receiver":"three-state","accept":true,"canonical":true,"state":{"Check":0}},
+    {"receiver":"radio","accept":true,"canonical":true,"state":{"Check":0}},
+    {"receiver":"push","accept":false}
+  ]
+}

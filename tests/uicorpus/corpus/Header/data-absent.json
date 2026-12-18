@@ -1,0 +1,9 @@
+{
+  "layout": "Header",
+  "case": "data-absent",
+  "about": "The widths are required",
+  "expect": [
+    {"receiver":"three-columns","accept":false},
+    {"receiver":"four-columns","accept":false}
+  ]
+}

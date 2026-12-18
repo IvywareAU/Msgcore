@@ -1,0 +1,11 @@
+{
+  "layout": "Date",
+  "case": "picker-body",
+  "about": "Every field a picker writes.  A calendar has days only",
+  "expect": [
+    {"receiver":"picker","accept":true,"canonical":true,"state":{"Date":20261217,"Time":143005,"Least":20260101,"LeastTime":80000,"Most":20271231,"MostTime":170000}},
+    {"receiver":"picker-or-none","accept":true,"canonical":true,"state":{"Date":20261217,"Time":143005,"Least":20260101,"LeastTime":80000,"Most":20271231,"MostTime":170000}},
+    {"receiver":"calendar","accept":true,"state":{"Date":20261217,"Until":20261217,"Least":20260101,"Most":20271231}},
+    {"receiver":"calendar-10-days","accept":true,"state":{"Date":20261217,"Until":20261217,"Least":20260101,"Most":20271231}}
+  ]
+}

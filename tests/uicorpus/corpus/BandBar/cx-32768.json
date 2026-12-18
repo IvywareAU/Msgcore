@@ -1,0 +1,8 @@
+{
+  "layout": "BandBar",
+  "case": "cx-32768",
+  "about": "A width over 32,767",
+  "expect": [
+    {"receiver":"four","accept":false}
+  ]
+}

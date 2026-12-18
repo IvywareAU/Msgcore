@@ -1,0 +1,8 @@
+{
+  "layout": "Table",
+  "case": "pos-past-end",
+  "about": "A position after the last",
+  "expect": [
+    {"receiver":"report","accept":false}
+  ]
+}

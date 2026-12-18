@@ -1,0 +1,8 @@
+{
+  "layout": "Table",
+  "case": "pos-partly",
+  "about": "Either every column has a position or none has",
+  "expect": [
+    {"receiver":"report","accept":false}
+  ]
+}

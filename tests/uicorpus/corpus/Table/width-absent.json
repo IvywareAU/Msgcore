@@ -1,0 +1,8 @@
+{
+  "layout": "Table",
+  "case": "width-absent",
+  "about": "A column needs a width",
+  "expect": [
+    {"receiver":"report","accept":false}
+  ]
+}

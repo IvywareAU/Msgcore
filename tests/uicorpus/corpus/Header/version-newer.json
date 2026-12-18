@@ -1,0 +1,9 @@
+{
+  "layout": "Header",
+  "case": "version-newer",
+  "about": "v above the reader's version",
+  "expect": [
+    {"receiver":"three-columns","accept":false},
+    {"receiver":"four-columns","accept":false}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "layout": "Date",
+  "case": "april-31",
+  "about": "2026-04-31",
+  "expect": [
+    {"receiver":"picker","accept":false},
+    {"receiver":"picker-or-none","accept":false},
+    {"receiver":"calendar","accept":false},
+    {"receiver":"calendar-10-days","accept":false}
+  ]
+}

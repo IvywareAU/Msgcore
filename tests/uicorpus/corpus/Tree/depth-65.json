@@ -1,0 +1,9 @@
+{
+  "layout": "Tree",
+  "case": "depth-65",
+  "about": "One deeper",
+  "expect": [
+    {"receiver":"plain","accept":false},
+    {"receiver":"checks","accept":false}
+  ]
+}

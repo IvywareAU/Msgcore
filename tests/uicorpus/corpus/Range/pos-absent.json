@@ -1,0 +1,10 @@
+{
+  "layout": "Range",
+  "case": "pos-absent",
+  "about": "Pos absent reads as Lower",
+  "expect": [
+    {"receiver":"slider","accept":true,"state":{"Lower":10,"Upper":20,"Pos":10,"Page":2,"Line":1}},
+    {"receiver":"spin","accept":true,"state":{"Lower":10,"Upper":20,"Pos":10,"Base":10}},
+    {"receiver":"scroll-bar","accept":true,"state":{"Lower":10,"Upper":20,"Pos":10,"Page":0}}
+  ]
+}

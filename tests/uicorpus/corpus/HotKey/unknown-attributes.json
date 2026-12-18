@@ -1,0 +1,8 @@
+{
+  "layout": "HotKey",
+  "case": "unknown-attributes",
+  "about": "Attributes no layout knows, and the adapter's own, are ignored",
+  "expect": [
+    {"receiver":"field","accept":true,"state":{"Key":67,"Mods":0}}
+  ]
+}

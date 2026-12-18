@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "two-places",
+  "about": "A bar in two sites",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

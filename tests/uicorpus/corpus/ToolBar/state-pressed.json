@@ -1,0 +1,8 @@
+{
+  "layout": "ToolBar",
+  "case": "state-pressed",
+  "about": "2 is the mouse being down, which is not state",
+  "expect": [
+    {"receiver":"six","accept":false}
+  ]
+}

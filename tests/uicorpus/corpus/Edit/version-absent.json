@@ -1,0 +1,9 @@
+{
+  "layout": "Edit",
+  "case": "version-absent",
+  "about": "No v attribute reads as version 1",
+  "expect": [
+    {"receiver":"multi-line","accept":true,"state":{"Text":"abc","Sel":0,"SelEnd":0,"ReadOnly":0}},
+    {"receiver":"limit-10","accept":true,"state":{"Text":"abc","Sel":0,"SelEnd":0,"ReadOnly":0}}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "layout": "StatusBar",
+  "case": "full",
+  "about": "Three parts and three styles, the last to the end of the bar",
+  "expect": [
+    {"receiver":"bar","accept":true,"canonical":true,"state":{"parts":[{"text":"Ready","edge":120,"style":0},{"text":"Line 12","edge":200,"style":512},{"text":"","edge":-1,"style":256}]}}
+  ]
+}

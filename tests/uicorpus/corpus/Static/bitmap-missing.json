@@ -1,0 +1,10 @@
+{
+  "layout": "Static",
+  "case": "bitmap-missing",
+  "about": "A bitmap the receiver does not have",
+  "expect": [
+    {"receiver":"label","accept":false},
+    {"receiver":"icon","accept":false},
+    {"receiver":"bitmap","accept":false}
+  ]
+}

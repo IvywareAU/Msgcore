@@ -1,0 +1,10 @@
+{
+  "layout": "Range",
+  "case": "base-16-across-0",
+  "about": "Base 16 cannot cross zero",
+  "expect": [
+    {"receiver":"slider","accept":true,"state":{"Lower":-50,"Upper":100,"Pos":20,"Page":30,"Line":1}},
+    {"receiver":"spin","accept":false},
+    {"receiver":"scroll-bar","accept":true,"state":{"Lower":-50,"Upper":100,"Pos":20,"Page":0}}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "layout": "BandBar",
+  "case": "unknown-band",
+  "about": "A band the receiver does not have",
+  "expect": [
+    {"receiver":"four","accept":false}
+  ]
+}

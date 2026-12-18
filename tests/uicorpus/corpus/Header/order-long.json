@@ -1,0 +1,9 @@
+{
+  "layout": "Header",
+  "case": "order-long",
+  "about": "Order with another number of columns",
+  "expect": [
+    {"receiver":"three-columns","accept":false},
+    {"receiver":"four-columns","accept":false}
+  ]
+}

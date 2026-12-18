@@ -1,0 +1,8 @@
+{
+  "layout": "StatusBar",
+  "case": "edge-back",
+  "about": "An edge before the one before it",
+  "expect": [
+    {"receiver":"bar","accept":false}
+  ]
+}

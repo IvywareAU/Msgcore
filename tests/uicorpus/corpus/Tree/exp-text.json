@@ -1,0 +1,9 @@
+{
+  "layout": "Tree",
+  "case": "exp-text",
+  "about": "exp as text",
+  "expect": [
+    {"receiver":"plain","accept":false},
+    {"receiver":"checks","accept":false}
+  ]
+}

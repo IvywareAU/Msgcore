@@ -1,0 +1,8 @@
+{
+  "layout": "RadioGroup",
+  "case": "count-text",
+  "about": "Count as text",
+  "expect": [
+    {"receiver":"four","accept":false}
+  ]
+}

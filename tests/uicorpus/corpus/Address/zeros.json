@@ -1,0 +1,9 @@
+{
+  "layout": "Address",
+  "case": "zeros",
+  "about": "0.0.0.0 is an address.  It is outside one receiver's own range",
+  "expect": [
+    {"receiver":"any","accept":true,"state":{"Address":"0.0.0.0"}},
+    {"receiver":"first-field-10-to-20","accept":false}
+  ]
+}

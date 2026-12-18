@@ -1,0 +1,9 @@
+{
+  "layout": "Edit",
+  "case": "text-40000",
+  "about": "A text over 32,767 characters, in two parts",
+  "expect": [
+    {"receiver":"multi-line","accept":true,"state":{"Text":{"utf8Bytes":40000,"fnv1a":"06e528a2"},"Sel":0,"SelEnd":0,"ReadOnly":0}},
+    {"receiver":"limit-10","accept":false}
+  ]
+}

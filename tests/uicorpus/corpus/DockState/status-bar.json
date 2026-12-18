@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "status-bar",
+  "about": "A bar that does not dock is only shown or hidden",
+  "expect": [
+    {"receiver":"frame","accept":true,"state":{"sites":[{"side":"top","rows":[[301],[303]]},{"side":"float","rows":[[302]]}],"bars":[{"id":301,"vis":1},{"id":302,"vis":1},{"id":303,"vis":1},{"id":59393,"vis":0}]}}
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "layout": "Range",
+  "case": "page-past-pos",
+  "about": "and 92 is past it.  A page takes nothing from a slider",
+  "expect": [
+    {"receiver":"slider","accept":true,"state":{"Lower":0,"Upper":100,"Pos":92,"Page":10,"Line":1}},
+    {"receiver":"spin","accept":true,"state":{"Lower":0,"Upper":100,"Pos":92,"Base":10}},
+    {"receiver":"scroll-bar","accept":false}
+  ]
+}

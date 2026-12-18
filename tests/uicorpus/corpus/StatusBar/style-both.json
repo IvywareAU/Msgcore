@@ -1,0 +1,8 @@
+{
+  "layout": "StatusBar",
+  "case": "style-both",
+  "about": "No border and raised at once",
+  "expect": [
+    {"receiver":"bar","accept":false}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "layout": "StatusBar",
+  "case": "edge-32768",
+  "about": "An edge over 32,767",
+  "expect": [
+    {"receiver":"bar","accept":false}
+  ]
+}

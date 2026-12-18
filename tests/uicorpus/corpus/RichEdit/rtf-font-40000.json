@@ -1,0 +1,9 @@
+{
+  "layout": "RichEdit",
+  "case": "rtf-font-40000",
+  "about": "A font number over 1023",
+  "expect": [
+    {"receiver":"plain","accept":true,"state":{"Text":"safe text","Sel":0,"SelEnd":0,"ReadOnly":0}},
+    {"receiver":"formatting","accept":false}
+  ]
+}

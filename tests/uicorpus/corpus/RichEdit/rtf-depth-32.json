@@ -1,0 +1,9 @@
+{
+  "layout": "RichEdit",
+  "case": "rtf-depth-32",
+  "about": "Groups nested 32 deep are allowed",
+  "expect": [
+    {"receiver":"plain","accept":true,"state":{"Text":"a","Sel":0,"SelEnd":0,"ReadOnly":0}},
+    {"receiver":"formatting","accept":true,"state":{"Text":"a","Sel":0,"SelEnd":0,"ReadOnly":0,"bold":[]}}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "layout": "Address",
+  "case": "version-uint8",
+  "about": "v in another integer type",
+  "expect": [
+    {"receiver":"any","accept":true,"state":{"Address":"10.0.0.1"}},
+    {"receiver":"first-field-10-to-20","accept":true,"state":{"Address":"10.0.0.1"}}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "layout": "RichEdit",
+  "case": "rtf-bold",
+  "about": "Formatting, for a receiver that takes it",
+  "expect": [
+    {"receiver":"plain","accept":true,"state":{"Text":"bold not","Sel":0,"SelEnd":0,"ReadOnly":0}},
+    {"receiver":"formatting","accept":true,"state":{"Text":"bold not","Sel":0,"SelEnd":0,"ReadOnly":0,"bold":[[0,4]]}}
+  ]
+}

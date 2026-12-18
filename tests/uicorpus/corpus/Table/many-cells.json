@@ -1,0 +1,8 @@
+{
+  "layout": "Table",
+  "case": "many-cells",
+  "about": "More cells than columns",
+  "expect": [
+    {"receiver":"report","accept":false}
+  ]
+}

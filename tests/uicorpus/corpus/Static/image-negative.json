@@ -1,0 +1,10 @@
+{
+  "layout": "Static",
+  "case": "image-negative",
+  "about": "No such kind",
+  "expect": [
+    {"receiver":"label","accept":false},
+    {"receiver":"icon","accept":false},
+    {"receiver":"bitmap","accept":false}
+  ]
+}

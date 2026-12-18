@@ -1,0 +1,8 @@
+{
+  "layout": "ToolBar",
+  "case": "moved",
+  "about": "Another order, a checked button, a disabled one, and a wider place",
+  "expect": [
+    {"receiver":"six","accept":true,"canonical":true,"state":{"buttons":[{"id":14,"state":4},{"id":50,"sep":120,"state":4},{"id":13,"state":5},{"id":0,"sep":8,"state":4},{"id":12,"state":0},{"id":11,"state":4}]}}
+  ]
+}

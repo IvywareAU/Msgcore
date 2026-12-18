@@ -1,0 +1,8 @@
+{
+  "layout": "Tabs",
+  "case": "version-uint8",
+  "about": "v in another integer type",
+  "expect": [
+    {"receiver":"tabs","accept":true,"state":{"tabs":[{"text":"General","data":"1"},{"text":"Details","data":"2"},{"text":"General","data":"3"}],"CurSel":0}}
+  ]
+}

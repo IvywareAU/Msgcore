@@ -1,0 +1,11 @@
+{
+  "layout": "Date",
+  "case": "at-the-limits",
+  "about": "A limit is allowed itself, times included",
+  "expect": [
+    {"receiver":"picker","accept":true,"state":{"Date":20260615,"Time":80000,"Least":20260615,"LeastTime":80000,"Most":20260615,"MostTime":80000}},
+    {"receiver":"picker-or-none","accept":true,"state":{"Date":20260615,"Time":80000,"Least":20260615,"LeastTime":80000,"Most":20260615,"MostTime":80000}},
+    {"receiver":"calendar","accept":true,"state":{"Date":20260615,"Until":20260615,"Least":20260615,"Most":20260615}},
+    {"receiver":"calendar-10-days","accept":true,"state":{"Date":20260615,"Until":20260615,"Least":20260615,"Most":20260615}}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "layout": "BandBar",
+  "case": "version-zero",
+  "about": "A version that never existed",
+  "expect": [
+    {"receiver":"four","accept":false}
+  ]
+}

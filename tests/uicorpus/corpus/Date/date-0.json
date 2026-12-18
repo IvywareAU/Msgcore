@@ -1,0 +1,11 @@
+{
+  "layout": "Date",
+  "case": "date-0",
+  "about": "0 is no date, as a writer puts it",
+  "expect": [
+    {"receiver":"picker","accept":false},
+    {"receiver":"picker-or-none","accept":true,"state":{"Date":0,"Time":0,"Least":0,"LeastTime":0,"Most":0,"MostTime":0}},
+    {"receiver":"calendar","accept":false},
+    {"receiver":"calendar-10-days","accept":false}
+  ]
+}

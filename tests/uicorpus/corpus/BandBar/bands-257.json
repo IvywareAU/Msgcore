@@ -1,0 +1,8 @@
+{
+  "layout": "BandBar",
+  "case": "bands-257",
+  "about": "More than 256 entries",
+  "expect": [
+    {"receiver":"four","accept":false}
+  ]
+}

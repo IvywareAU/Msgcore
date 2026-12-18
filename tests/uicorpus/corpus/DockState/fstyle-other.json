@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "fstyle-other",
+  "about": "A style that is not about floating",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

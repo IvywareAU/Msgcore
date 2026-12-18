@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "unknown-bar",
+  "about": "A bar the receiver does not have",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "layout": "RichEdit",
+  "case": "version-newer",
+  "about": "v above the reader's version",
+  "expect": [
+    {"receiver":"plain","accept":false},
+    {"receiver":"formatting","accept":false}
+  ]
+}

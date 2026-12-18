@@ -1,0 +1,8 @@
+{
+  "layout": "HotKey",
+  "case": "mods-16",
+  "about": "No such modifier",
+  "expect": [
+    {"receiver":"field","accept":false}
+  ]
+}

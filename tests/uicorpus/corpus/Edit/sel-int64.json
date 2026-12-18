@@ -1,0 +1,9 @@
+{
+  "layout": "Edit",
+  "case": "sel-int64",
+  "about": "A 64-bit integer is refused, whatever its value",
+  "expect": [
+    {"receiver":"multi-line","accept":false},
+    {"receiver":"limit-10","accept":false}
+  ]
+}

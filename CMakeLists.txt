@@ -258,6 +258,18 @@ if(NOT WIN32 AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
         target_link_libraries(msgcore_suite PRIVATE msgcore)
         add_test(NAME msgcore_suite COMMAND msgcore_suite)
         set_tests_properties(msgcore_suite PROPERTIES TIMEOUT 300)
+
+        # The UI layout corpus (tests/uicorpus), read through Msgcore_c.h only and
+        # compared with corpus/BODIES.txt, which a Windows x64 build wrote. Plain
+        # C on purpose: it is what a port in another language does. Its job here
+        # is the platforms MsgcoreMFC never runs on, arm64 above all.
+        enable_language(C)
+        add_executable(msgcore_uicorpus tests/uicorpus/corpusdump.c tests/uicorpus/bodydump.c)
+        target_include_directories(msgcore_uicorpus PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+        target_link_libraries(msgcore_uicorpus PRIVATE msgcore)
+        add_test(NAME msgcore_uicorpus
+                 COMMAND msgcore_uicorpus ${CMAKE_CURRENT_SOURCE_DIR}/tests/uicorpus/corpus)
+        set_tests_properties(msgcore_uicorpus PROPERTIES TIMEOUT 120)
     endif()
 endif()
 

@@ -1,0 +1,9 @@
+{
+  "layout": "RichEdit",
+  "case": "full",
+  "about": "Every field but Rtf.  Sel counts a line end as two",
+  "expect": [
+    {"receiver":"plain","accept":true,"canonical":true,"state":{"Text":"first\u000d\u000asecond é 中\u000d\u000athird","Sel":2,"SelEnd":10,"ReadOnly":1}},
+    {"receiver":"formatting","accept":true,"state":{"Text":"first\u000d\u000asecond é 中\u000d\u000athird","Sel":2,"SelEnd":10,"ReadOnly":1,"bold":[]}}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "layout": "RichEdit",
+  "case": "readonly-2",
+  "about": "ReadOnly is 0 or 1",
+  "expect": [
+    {"receiver":"plain","accept":false},
+    {"receiver":"formatting","accept":false}
+  ]
+}

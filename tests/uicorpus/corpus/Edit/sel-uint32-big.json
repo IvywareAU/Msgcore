@@ -1,0 +1,9 @@
+{
+  "layout": "Edit",
+  "case": "sel-uint32-big",
+  "about": "A UINT32 over 2,147,483,647 is refused, not wrapped",
+  "expect": [
+    {"receiver":"multi-line","accept":false},
+    {"receiver":"limit-10","accept":false}
+  ]
+}

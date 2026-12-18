@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "other-child",
+  "about": "Here, unlike elsewhere, a child of another name is refused",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

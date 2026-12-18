@@ -1,0 +1,8 @@
+{
+  "layout": "ToolBar",
+  "case": "state-256",
+  "about": "No such state",
+  "expect": [
+    {"receiver":"six","accept":false}
+  ]
+}

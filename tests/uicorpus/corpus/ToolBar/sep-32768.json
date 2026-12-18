@@ -1,0 +1,8 @@
+{
+  "layout": "ToolBar",
+  "case": "sep-32768",
+  "about": "A width over 32,767",
+  "expect": [
+    {"receiver":"six","accept":false}
+  ]
+}

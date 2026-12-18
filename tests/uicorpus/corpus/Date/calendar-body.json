@@ -1,0 +1,11 @@
+{
+  "layout": "Date",
+  "case": "calendar-body",
+  "about": "Every field a calendar writes, over the end of a year: ten days",
+  "expect": [
+    {"receiver":"picker","accept":true,"state":{"Date":20261227,"Time":0,"Least":20260101,"LeastTime":0,"Most":20271231,"MostTime":0}},
+    {"receiver":"picker-or-none","accept":true,"state":{"Date":20261227,"Time":0,"Least":20260101,"LeastTime":0,"Most":20271231,"MostTime":0}},
+    {"receiver":"calendar","accept":false},
+    {"receiver":"calendar-10-days","accept":true,"state":{"Date":20261227,"Until":20270105,"Least":20260101,"Most":20271231}}
+  ]
+}

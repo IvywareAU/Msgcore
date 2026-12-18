@@ -1,0 +1,8 @@
+{
+  "layout": "StatusBar",
+  "case": "edge-text",
+  "about": "An edge as text",
+  "expect": [
+    {"receiver":"bar","accept":false}
+  ]
+}

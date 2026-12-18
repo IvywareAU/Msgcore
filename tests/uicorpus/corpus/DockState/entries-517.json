@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "entries-517",
+  "about": "More than 516 entries",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

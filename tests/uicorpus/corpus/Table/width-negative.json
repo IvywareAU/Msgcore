@@ -1,0 +1,8 @@
+{
+  "layout": "Table",
+  "case": "width-negative",
+  "about": "Width below 0",
+  "expect": [
+    {"receiver":"report","accept":false}
+  ]
+}

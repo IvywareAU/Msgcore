@@ -1,0 +1,8 @@
+{
+  "layout": "Progress",
+  "case": "pos-at-upper",
+  "about": "Both ends are in the range",
+  "expect": [
+    {"receiver":"bar","accept":true,"state":{"Lower":0,"Upper":100,"Pos":100,"State":1,"Marquee":0}}
+  ]
+}

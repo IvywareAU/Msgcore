@@ -1,0 +1,9 @@
+{
+  "layout": "Header",
+  "case": "no-columns",
+  "about": "A count of 0 changes nothing",
+  "expect": [
+    {"receiver":"three-columns","accept":true,"state":{"widths":[30,31,32],"Order":[2,0,1],"Sort":[0,1,0]}},
+    {"receiver":"four-columns","accept":true,"state":{"widths":[30,31,32,33],"Order":[3,0,1,2],"Sort":[0,1,0,0]}}
+  ]
+}

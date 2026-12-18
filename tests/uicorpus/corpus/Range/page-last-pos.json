@@ -1,0 +1,10 @@
+{
+  "layout": "Range",
+  "case": "page-last-pos",
+  "about": "With a page of 10 a scroll bar's last position is 91",
+  "expect": [
+    {"receiver":"slider","accept":true,"state":{"Lower":0,"Upper":100,"Pos":91,"Page":10,"Line":1}},
+    {"receiver":"spin","accept":true,"state":{"Lower":0,"Upper":100,"Pos":91,"Base":10}},
+    {"receiver":"scroll-bar","accept":true,"state":{"Lower":0,"Upper":100,"Pos":91,"Page":10}}
+  ]
+}

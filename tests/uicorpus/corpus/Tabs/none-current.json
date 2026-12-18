@@ -1,0 +1,8 @@
+{
+  "layout": "Tabs",
+  "case": "none-current",
+  "about": "CurSel absent reads as none",
+  "expect": [
+    {"receiver":"tabs","accept":true,"state":{"tabs":[{"text":"General","data":"1"},{"text":"Details","data":"2"},{"text":"General","data":"3"}],"CurSel":-1}}
+  ]
+}

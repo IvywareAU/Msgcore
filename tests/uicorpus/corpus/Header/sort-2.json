@@ -1,0 +1,9 @@
+{
+  "layout": "Header",
+  "case": "sort-2",
+  "about": "An arrow is -1, 0 or 1",
+  "expect": [
+    {"receiver":"three-columns","accept":false},
+    {"receiver":"four-columns","accept":false}
+  ]
+}

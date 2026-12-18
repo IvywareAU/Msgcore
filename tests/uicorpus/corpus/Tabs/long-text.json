@@ -1,0 +1,8 @@
+{
+  "layout": "Tabs",
+  "case": "long-text",
+  "about": "A tab of 700 characters",
+  "expect": [
+    {"receiver":"tabs","accept":true,"state":{"tabs":[{"text":{"utf8Bytes":700,"fnv1a":"c93ae20a"},"data":"1"}],"CurSel":0}}
+  ]
+}

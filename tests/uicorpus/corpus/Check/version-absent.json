@@ -1,0 +1,10 @@
+{
+  "layout": "Check",
+  "case": "version-absent",
+  "about": "No v attribute reads as version 1",
+  "expect": [
+    {"receiver":"two-state","accept":true,"state":{"Check":0}},
+    {"receiver":"three-state","accept":true,"state":{"Check":0}},
+    {"receiver":"radio","accept":true,"state":{"Check":0}}
+  ]
+}

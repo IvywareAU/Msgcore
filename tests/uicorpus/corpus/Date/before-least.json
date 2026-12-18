@@ -1,0 +1,11 @@
+{
+  "layout": "Date",
+  "case": "before-least",
+  "about": "Outside its own limits",
+  "expect": [
+    {"receiver":"picker","accept":false},
+    {"receiver":"picker-or-none","accept":false},
+    {"receiver":"calendar","accept":false},
+    {"receiver":"calendar-10-days","accept":false}
+  ]
+}

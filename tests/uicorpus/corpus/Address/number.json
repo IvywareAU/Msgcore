@@ -1,0 +1,9 @@
+{
+  "layout": "Address",
+  "case": "number",
+  "about": "An address as an integer",
+  "expect": [
+    {"receiver":"any","accept":false},
+    {"receiver":"first-field-10-to-20","accept":false}
+  ]
+}

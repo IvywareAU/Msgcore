@@ -1,0 +1,8 @@
+{
+  "layout": "Table",
+  "case": "other-children",
+  "about": "Children with other names are ignored",
+  "expect": [
+    {"receiver":"report","accept":true,"state":{"Columns":[{"text":"Name","width":120,"fmt":0,"pos":0},{"text":"Value","width":80,"fmt":1,"pos":1}],"Rows":[{"cells":["row","x"],"data":"7","sel":0}],"Focus":-1}}
+  ]
+}

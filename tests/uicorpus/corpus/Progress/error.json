@@ -1,0 +1,8 @@
+{
+  "layout": "Progress",
+  "case": "error",
+  "about": "State 2",
+  "expect": [
+    {"receiver":"bar","accept":true,"state":{"Lower":0,"Upper":100,"Pos":70,"State":2,"Marquee":0}}
+  ]
+}

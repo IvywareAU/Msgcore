@@ -1,0 +1,9 @@
+{
+  "layout": "Header",
+  "case": "order-past-end",
+  "about": "No such column",
+  "expect": [
+    {"receiver":"three-columns","accept":false},
+    {"receiver":"four-columns","accept":false}
+  ]
+}

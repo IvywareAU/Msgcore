@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "two-rows",
+  "about": "Row starts a new row; empty rows are no rows",
+  "expect": [
+    {"receiver":"frame","accept":true,"state":{"sites":[{"side":"top","rows":[[302],[301],[303]]}],"bars":[{"id":301,"vis":1},{"id":302,"vis":1},{"id":303,"vis":1},{"id":59393,"vis":1}]}}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "layout": "Edit",
+  "case": "version-wrong-type",
+  "about": "v as text",
+  "expect": [
+    {"receiver":"multi-line","accept":false},
+    {"receiver":"limit-10","accept":false}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "layout": "RichEdit",
+  "case": "rtf-hex-bad",
+  "about": "Not hexadecimal",
+  "expect": [
+    {"receiver":"plain","accept":true,"state":{"Text":"safe text","Sel":0,"SelEnd":0,"ReadOnly":0}},
+    {"receiver":"formatting","accept":false}
+  ]
+}

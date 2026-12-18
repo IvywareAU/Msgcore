@@ -1,0 +1,10 @@
+{
+  "layout": "Check",
+  "case": "version-newer",
+  "about": "v above the reader's version",
+  "expect": [
+    {"receiver":"two-state","accept":false},
+    {"receiver":"three-state","accept":false},
+    {"receiver":"radio","accept":false}
+  ]
+}

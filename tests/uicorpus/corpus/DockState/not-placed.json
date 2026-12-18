@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "not-placed",
+  "about": "Has x and y, but is in no site",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

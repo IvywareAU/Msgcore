@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "empty",
+  "about": "A bar the body does not name is left alone",
+  "expect": [
+    {"receiver":"frame","accept":true,"state":{"sites":[{"side":"top","rows":[[301],[303]]},{"side":"float","rows":[[302]]}],"bars":[{"id":301,"vis":1},{"id":302,"vis":1},{"id":303,"vis":1},{"id":59393,"vis":1}]}}
+  ]
+}

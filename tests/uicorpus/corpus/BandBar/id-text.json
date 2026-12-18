@@ -1,0 +1,8 @@
+{
+  "layout": "BandBar",
+  "case": "id-text",
+  "about": "An ID as text",
+  "expect": [
+    {"receiver":"four","accept":false}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "layout": "Progress",
+  "case": "pos-absent",
+  "about": "Pos absent reads as Lower",
+  "expect": [
+    {"receiver":"bar","accept":true,"state":{"Lower":10,"Upper":20,"Pos":10,"State":1,"Marquee":0}}
+  ]
+}

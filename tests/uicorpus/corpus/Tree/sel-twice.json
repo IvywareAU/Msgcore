@@ -1,0 +1,9 @@
+{
+  "layout": "Tree",
+  "case": "sel-twice",
+  "about": "Two selected items",
+  "expect": [
+    {"receiver":"plain","accept":false},
+    {"receiver":"checks","accept":false}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "layout": "Tree",
+  "case": "more-with-children",
+  "about": "more means nothing on an item with children",
+  "expect": [
+    {"receiver":"plain","accept":true,"state":{"items":[{"text":"a","data":"1","sel":0,"exp":0,"children":[{"text":"b","data":"2","sel":0,"more":0}]}]}},
+    {"receiver":"checks","accept":true,"state":{"items":[{"text":"a","data":"1","sel":0,"chk":0,"exp":0,"children":[{"text":"b","data":"2","sel":0,"chk":0,"more":0}]}]}}
+  ]
+}

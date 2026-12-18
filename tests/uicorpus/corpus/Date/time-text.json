@@ -1,0 +1,11 @@
+{
+  "layout": "Date",
+  "case": "time-text",
+  "about": "Time as text",
+  "expect": [
+    {"receiver":"picker","accept":false},
+    {"receiver":"picker-or-none","accept":false},
+    {"receiver":"calendar","accept":true,"state":{"Date":20260615,"Until":20260615,"Least":0,"Most":0}},
+    {"receiver":"calendar-10-days","accept":true,"state":{"Date":20260615,"Until":20260615,"Least":0,"Most":0}}
+  ]
+}

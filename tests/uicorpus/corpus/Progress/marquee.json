@@ -1,0 +1,8 @@
+{
+  "layout": "Progress",
+  "case": "marquee",
+  "about": "Moving, with no position to show; Pos is kept",
+  "expect": [
+    {"receiver":"bar","accept":true,"state":{"Lower":0,"Upper":100,"Pos":0,"State":1,"Marquee":1}}
+  ]
+}

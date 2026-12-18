@@ -1,0 +1,9 @@
+{
+  "layout": "Header",
+  "case": "full",
+  "about": "Widths, order and arrows.  A receiver with another number of columns takes the widths only",
+  "expect": [
+    {"receiver":"three-columns","accept":true,"canonical":true,"state":{"widths":[50,60,70],"Order":[1,2,0],"Sort":[-1,0,1]}},
+    {"receiver":"four-columns","accept":true,"state":{"widths":[50,60,70,33],"Order":[3,0,1,2],"Sort":[0,1,0,0]}}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "layout": "List",
+  "case": "empty",
+  "about": "No entries: the list is cleared",
+  "expect": [
+    {"receiver":"drop-down","accept":true,"state":{"entries":[],"CurSel":-1}},
+    {"receiver":"drop-down-images","accept":true,"state":{"entries":[],"CurSel":-1}},
+    {"receiver":"single","accept":true,"state":{"entries":[],"selected":[]}},
+    {"receiver":"multiple","accept":true,"state":{"entries":[],"selected":[]}},
+    {"receiver":"none","accept":true,"state":{"entries":[],"selected":[]}},
+    {"receiver":"checks-2","accept":true,"state":{"entries":[],"selected":[]}},
+    {"receiver":"checks-3","accept":true,"state":{"entries":[],"selected":[]}}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "layout": "Header",
+  "case": "ints-left-over",
+  "about": "Integers after the last width are ignored",
+  "expect": [
+    {"receiver":"three-columns","accept":true,"state":{"widths":[50,60,32],"Order":[2,0,1],"Sort":[0,1,0]}},
+    {"receiver":"four-columns","accept":true,"state":{"widths":[50,60,32,33],"Order":[3,0,1,2],"Sort":[0,1,0,0]}}
+  ]
+}

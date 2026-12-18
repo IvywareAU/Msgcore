@@ -1,0 +1,8 @@
+{
+  "layout": "ToolBar",
+  "case": "unknown-button",
+  "about": "A button the receiver does not have",
+  "expect": [
+    {"receiver":"six","accept":false}
+  ]
+}

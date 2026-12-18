@@ -1,0 +1,8 @@
+{
+  "layout": "BandBar",
+  "case": "state-2",
+  "about": "Another band style is not state",
+  "expect": [
+    {"receiver":"four","accept":false}
+  ]
+}

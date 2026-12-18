@@ -1,0 +1,8 @@
+{
+  "layout": "StatusBar",
+  "case": "version-uint8",
+  "about": "v in another integer type",
+  "expect": [
+    {"receiver":"bar","accept":true,"state":{"parts":[{"text":"Ready","edge":-1,"style":0}]}}
+  ]
+}

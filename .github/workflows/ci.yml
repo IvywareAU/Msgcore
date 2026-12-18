@@ -498,6 +498,10 @@ jobs:
   #  x64 runs the same steps so that a red arm64 can be read: red on both is a
   #  Linux problem, red on arm64 alone is an arm64 problem.
   #
+  #  msgcore_uicorpus reads the 490 bodies of tests/uicorpus through Msgcore_c.h
+  #  and compares each with corpus/BODIES.txt, written on Windows x64: the
+  #  MsgcoreUiLayouts check that a body reads the same on every platform.
+  #
   #  Not `needs: build`. It shares no toolchain with job 1, so a broken
   #  .vcxproj says nothing about it.
   # --------------------------------------------------------------------------
@@ -551,7 +555,7 @@ jobs:
             echo "::group::$config"
             ctest --test-dir "build/$config" --output-on-failure --no-tests=error | tee "build/$config.log" || rc=1
             echo "::endgroup::"
-            for name in msgcore_suite platform_iocp_test platform_iocp_epoll_test; do
+            for name in msgcore_suite msgcore_uicorpus platform_iocp_test platform_iocp_epoll_test; do
               if ! grep -qE "Test +#[0-9]+: $name \.+ +Passed" "build/$config.log"; then
                 echo "::error::$config on ${{ matrix.arch }}: $name did not run and pass."
                 rc=1

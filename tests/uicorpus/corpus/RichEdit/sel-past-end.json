@@ -1,0 +1,9 @@
+{
+  "layout": "RichEdit",
+  "case": "sel-past-end",
+  "about": "Sel after the text",
+  "expect": [
+    {"receiver":"plain","accept":false},
+    {"receiver":"formatting","accept":false}
+  ]
+}

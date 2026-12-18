@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "cx-0",
+  "about": "A screen has a size",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

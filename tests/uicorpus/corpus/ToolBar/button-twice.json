@@ -1,0 +1,8 @@
+{
+  "layout": "ToolBar",
+  "case": "button-twice",
+  "about": "Named twice; the receiver has one",
+  "expect": [
+    {"receiver":"six","accept":false}
+  ]
+}

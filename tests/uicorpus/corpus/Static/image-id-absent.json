@@ -1,0 +1,10 @@
+{
+  "layout": "Static",
+  "case": "image-id-absent",
+  "about": "An image without its number",
+  "expect": [
+    {"receiver":"label","accept":false},
+    {"receiver":"icon","accept":false},
+    {"receiver":"bitmap","accept":false}
+  ]
+}

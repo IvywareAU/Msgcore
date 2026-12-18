@@ -1,0 +1,8 @@
+{
+  "layout": "StatusBar",
+  "case": "last-edge",
+  "about": "The last part may have an edge of its own",
+  "expect": [
+    {"receiver":"bar","accept":true,"state":{"parts":[{"text":"a","edge":50,"style":0},{"text":"b","edge":90,"style":0}]}}
+  ]
+}

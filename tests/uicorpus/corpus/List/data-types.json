@@ -1,0 +1,14 @@
+{
+  "layout": "List",
+  "case": "data-types",
+  "about": "Item data in any integer type, or NULL for 0",
+  "expect": [
+    {"receiver":"drop-down","accept":true,"state":{"entries":[{"text":"a","data":"7"},{"text":"b","data":"65535"},{"text":"c","data":"1099511627776"},{"text":"d","data":"0"}],"CurSel":-1}},
+    {"receiver":"drop-down-images","accept":true,"state":{"entries":[{"text":"a","data":"7","img":-1,"simg":-1,"ovl":0,"ind":0},{"text":"b","data":"65535","img":-1,"simg":-1,"ovl":0,"ind":0},{"text":"c","data":"1099511627776","img":-1,"simg":-1,"ovl":0,"ind":0},{"text":"d","data":"0","img":-1,"simg":-1,"ovl":0,"ind":0}],"CurSel":-1}},
+    {"receiver":"single","accept":true,"state":{"entries":[{"text":"a","data":"7"},{"text":"b","data":"65535"},{"text":"c","data":"1099511627776"},{"text":"d","data":"0"}],"selected":[]}},
+    {"receiver":"multiple","accept":true,"state":{"entries":[{"text":"a","data":"7"},{"text":"b","data":"65535"},{"text":"c","data":"1099511627776"},{"text":"d","data":"0"}],"selected":[],"Caret":0}},
+    {"receiver":"none","accept":true,"state":{"entries":[{"text":"a","data":"7"},{"text":"b","data":"65535"},{"text":"c","data":"1099511627776"},{"text":"d","data":"0"}],"selected":[]}},
+    {"receiver":"checks-2","accept":true,"state":{"entries":[{"text":"a","data":"7","chk":0,"dis":0},{"text":"b","data":"65535","chk":0,"dis":0},{"text":"c","data":"1099511627776","chk":0,"dis":0},{"text":"d","data":"0","chk":0,"dis":0}],"selected":[]}},
+    {"receiver":"checks-3","accept":true,"state":{"entries":[{"text":"a","data":"7","chk":0,"dis":0},{"text":"b","data":"65535","chk":0,"dis":0},{"text":"c","data":"1099511627776","chk":0,"dis":0},{"text":"d","data":"0","chk":0,"dis":0}],"selected":[]}}
+  ]
+}

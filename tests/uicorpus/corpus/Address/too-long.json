@@ -1,0 +1,9 @@
+{
+  "layout": "Address",
+  "case": "too-long",
+  "about": "More than 15 characters",
+  "expect": [
+    {"receiver":"any","accept":false},
+    {"receiver":"first-field-10-to-20","accept":false}
+  ]
+}

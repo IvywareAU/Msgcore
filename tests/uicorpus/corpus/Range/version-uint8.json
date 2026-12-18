@@ -1,0 +1,10 @@
+{
+  "layout": "Range",
+  "case": "version-uint8",
+  "about": "v in another integer type",
+  "expect": [
+    {"receiver":"slider","accept":true,"state":{"Lower":0,"Upper":100,"Pos":40,"Page":20,"Line":1}},
+    {"receiver":"spin","accept":true,"state":{"Lower":0,"Upper":100,"Pos":40,"Base":10}},
+    {"receiver":"scroll-bar","accept":true,"state":{"Lower":0,"Upper":100,"Pos":40,"Page":0}}
+  ]
+}

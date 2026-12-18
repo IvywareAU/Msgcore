@@ -1,0 +1,9 @@
+{
+  "layout": "Address",
+  "case": "full",
+  "about": "Four numbers",
+  "expect": [
+    {"receiver":"any","accept":true,"canonical":true,"state":{"Address":"15.168.1.50"}},
+    {"receiver":"first-field-10-to-20","accept":true,"canonical":true,"state":{"Address":"15.168.1.50"}}
+  ]
+}

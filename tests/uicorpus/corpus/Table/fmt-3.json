@@ -1,0 +1,8 @@
+{
+  "layout": "Table",
+  "case": "fmt-3",
+  "about": "No such alignment",
+  "expect": [
+    {"receiver":"report","accept":false}
+  ]
+}

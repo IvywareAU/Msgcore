@@ -1,0 +1,9 @@
+{
+  "layout": "Header",
+  "case": "version-absent",
+  "about": "No v attribute reads as version 1",
+  "expect": [
+    {"receiver":"three-columns","accept":true,"state":{"widths":[50,60,70],"Order":[2,0,1],"Sort":[0,1,0]}},
+    {"receiver":"four-columns","accept":true,"state":{"widths":[50,60,70,33],"Order":[3,0,1,2],"Sort":[0,1,0,0]}}
+  ]
+}

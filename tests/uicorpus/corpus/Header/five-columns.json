@@ -1,0 +1,9 @@
+{
+  "layout": "Header",
+  "case": "five-columns",
+  "about": "More columns than the receiver has",
+  "expect": [
+    {"receiver":"three-columns","accept":true,"state":{"widths":[50,60,70],"Order":[2,0,1],"Sort":[0,1,0]}},
+    {"receiver":"four-columns","accept":true,"state":{"widths":[50,60,70,80],"Order":[3,0,1,2],"Sort":[0,1,0,0]}}
+  ]
+}

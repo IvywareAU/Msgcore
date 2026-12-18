@@ -1,0 +1,8 @@
+{
+  "layout": "HotKey",
+  "case": "version-absent",
+  "about": "No v attribute reads as version 1",
+  "expect": [
+    {"receiver":"field","accept":true,"state":{"Key":67,"Mods":0}}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "layout": "RadioGroup",
+  "case": "unknown-attributes",
+  "about": "Attributes no layout knows, and the adapter's own, are ignored",
+  "expect": [
+    {"receiver":"four","accept":true,"state":{"Count":4,"Sel":2}}
+  ]
+}

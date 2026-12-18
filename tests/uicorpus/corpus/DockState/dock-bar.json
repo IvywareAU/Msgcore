@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "dock-bar",
+  "about": "dock names a side",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

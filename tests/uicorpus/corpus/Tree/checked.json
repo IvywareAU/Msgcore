@@ -1,0 +1,9 @@
+{
+  "layout": "Tree",
+  "case": "checked",
+  "about": "Checks, and an item with no box (-1): for a tree with check boxes",
+  "expect": [
+    {"receiver":"plain","accept":false},
+    {"receiver":"checks","accept":true,"canonical":true,"state":{"items":[{"text":"a","data":"1","sel":0,"chk":1,"exp":0,"children":[{"text":"b","data":"2","sel":0,"chk":-1,"more":0},{"text":"c","data":"3","sel":0,"chk":0,"more":0}]}]}}
+  ]
+}

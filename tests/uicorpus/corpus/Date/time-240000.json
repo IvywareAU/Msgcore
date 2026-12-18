@@ -1,0 +1,11 @@
+{
+  "layout": "Date",
+  "case": "time-240000",
+  "about": "Hour 24.  A calendar does not read Time",
+  "expect": [
+    {"receiver":"picker","accept":false},
+    {"receiver":"picker-or-none","accept":false},
+    {"receiver":"calendar","accept":true,"state":{"Date":20260615,"Until":20260615,"Least":0,"Most":0}},
+    {"receiver":"calendar-10-days","accept":true,"state":{"Date":20260615,"Until":20260615,"Least":0,"Most":0}}
+  ]
+}

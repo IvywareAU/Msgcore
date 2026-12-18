@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "vis-2",
+  "about": "vis is 0 or 1",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

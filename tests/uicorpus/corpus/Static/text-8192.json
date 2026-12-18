@@ -1,0 +1,10 @@
+{
+  "layout": "Static",
+  "case": "text-8192",
+  "about": "The longest text",
+  "expect": [
+    {"receiver":"label","accept":true,"state":{"Text":{"utf8Bytes":8192,"fnv1a":"a61b41fa"}}},
+    {"receiver":"icon","accept":false},
+    {"receiver":"bitmap","accept":false}
+  ]
+}

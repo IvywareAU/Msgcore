@@ -1,0 +1,9 @@
+{
+  "layout": "RichEdit",
+  "case": "sel-negative",
+  "about": "Sel below 0",
+  "expect": [
+    {"receiver":"plain","accept":false},
+    {"receiver":"formatting","accept":false}
+  ]
+}

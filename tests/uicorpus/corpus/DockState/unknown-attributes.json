@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "unknown-attributes",
+  "about": "Attributes no layout knows, and the adapter's own, are ignored",
+  "expect": [
+    {"receiver":"frame","accept":true,"state":{"sites":[{"side":"top","rows":[[303]]},{"side":"left","rows":[[301]]},{"side":"float","rows":[[302]]}],"bars":[{"id":301,"vis":1},{"id":302,"vis":1},{"id":303,"vis":1},{"id":59393,"vis":1}]}}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "layout": "RichEdit",
+  "case": "version-uint8",
+  "about": "v in another integer type",
+  "expect": [
+    {"receiver":"plain","accept":true,"state":{"Text":"abc","Sel":0,"SelEnd":0,"ReadOnly":0}},
+    {"receiver":"formatting","accept":true,"state":{"Text":"abc","Sel":0,"SelEnd":0,"ReadOnly":0,"bold":[]}}
+  ]
+}

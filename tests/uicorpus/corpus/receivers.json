@@ -1,0 +1,81 @@
+{
+  "Edit": {
+    "multi-line": {"multiLine":true,"textLimit":1048576},
+    "limit-10": {"multiLine":true,"textLimit":10}
+  },
+  "RichEdit": {
+    "plain": {"takesFormatting":false},
+    "formatting": {"takesFormatting":true}
+  },
+  "Static": {
+    "label": {"shows":"text"},
+    "icon": {"shows":"icon","icons":[32513,32516],"bitmaps":[32753,32754],"before":{"Image":1,"ImageId":32513}},
+    "bitmap": {"shows":"bitmap","icons":[32513,32516],"bitmaps":[32753,32754],"before":{"Image":2,"ImageId":32753}}
+  },
+  "Progress": {
+    "bar": {"states":true,"marquee":true}
+  },
+  "Check": {
+    "two-state": {"states":2},
+    "three-state": {"states":3},
+    "radio": {"states":2,"radio":true},
+    "push": {"states":0}
+  },
+  "RadioGroup": {
+    "four": {"Count":4,"before":{"Sel":3}}
+  },
+  "List": {
+    "drop-down": {"select":1},
+    "drop-down-images": {"select":1,"images":5},
+    "single": {"select":1},
+    "multiple": {"select":"any"},
+    "none": {"select":0},
+    "checks-2": {"select":1,"checkStates":2},
+    "checks-3": {"select":1,"checkStates":3}
+  },
+  "Table": {
+    "report": {"select":"any"},
+    "report-single": {"select":"one"}
+  },
+  "Header": {
+    "three-columns": {"columns":3,"before":{"widths":[30,31,32],"Order":[2,0,1],"Sort":[0,1,0]}},
+    "four-columns": {"columns":4,"before":{"widths":[30,31,32,33],"Order":[3,0,1,2],"Sort":[0,1,0,0]}}
+  },
+  "Tree": {
+    "plain": {"checks":false},
+    "checks": {"checks":true}
+  },
+  "Tabs": {
+    "tabs": {}
+  },
+  "Range": {
+    "slider": {"kind":"slider"},
+    "spin": {"kind":"spin"},
+    "scroll-bar": {"kind":"scroll-bar"}
+  },
+  "Date": {
+    "picker": {"kind":"picker","canBeEmpty":false},
+    "picker-or-none": {"kind":"picker","canBeEmpty":true},
+    "calendar": {"kind":"calendar","maxDays":1},
+    "calendar-10-days": {"kind":"calendar","maxDays":10}
+  },
+  "HotKey": {
+    "field": {}
+  },
+  "Address": {
+    "any": {},
+    "first-field-10-to-20": {"firstField":[10,20]}
+  },
+  "StatusBar": {
+    "bar": {}
+  },
+  "ToolBar": {
+    "six": {"before":[{"id":11,"state":4},{"id":12,"state":4},{"id":0,"sep":8,"state":4},{"id":13,"state":4},{"id":50,"sep":90,"state":4},{"id":14,"state":4}]}
+  },
+  "BandBar": {
+    "four": {"before":[{"id":101,"cx":80,"state":0},{"id":102,"cx":80,"state":0},{"id":103,"cx":80,"state":0},{"id":104,"cx":80,"state":0}]}
+  },
+  "DockState": {
+    "frame": {"bars":[{"id":301,"sides":"any"},{"id":302,"sides":"any"},{"id":303,"sides":["top","bottom"]},{"id":59393,"sides":[]}],"before":{"sites":[{"side":"top","rows":[[301],[303]]},{"side":"float","rows":[[302]]}]}}
+  }
+}

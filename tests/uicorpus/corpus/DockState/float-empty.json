@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "float-empty",
+  "about": "A floating window without a bar",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "layout": "Table",
+  "case": "empty",
+  "about": "Columns and Rows absent read as empty",
+  "expect": [
+    {"receiver":"report","accept":true,"state":{"Columns":[],"Rows":[],"Focus":-1}}
+  ]
+}

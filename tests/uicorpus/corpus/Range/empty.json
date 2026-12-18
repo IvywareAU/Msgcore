@@ -1,0 +1,10 @@
+{
+  "layout": "Range",
+  "case": "empty",
+  "about": "0 of 0..100, and each control's own defaults",
+  "expect": [
+    {"receiver":"slider","accept":true,"state":{"Lower":0,"Upper":100,"Pos":0,"Page":20,"Line":1}},
+    {"receiver":"spin","accept":true,"state":{"Lower":0,"Upper":100,"Pos":0,"Base":10}},
+    {"receiver":"scroll-bar","accept":true,"state":{"Lower":0,"Upper":100,"Pos":0,"Page":0}}
+  ]
+}

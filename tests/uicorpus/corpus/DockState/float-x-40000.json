@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "float-x-40000",
+  "about": "And where a window floats",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

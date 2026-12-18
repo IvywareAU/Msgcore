@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "not-described",
+  "about": "In a site, with no Bar of its own",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

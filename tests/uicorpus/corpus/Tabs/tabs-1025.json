@@ -1,0 +1,8 @@
+{
+  "layout": "Tabs",
+  "case": "tabs-1025",
+  "about": "More than 1,024 tabs",
+  "expect": [
+    {"receiver":"tabs","accept":false}
+  ]
+}

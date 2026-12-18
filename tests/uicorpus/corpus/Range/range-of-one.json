@@ -1,0 +1,10 @@
+{
+  "layout": "Range",
+  "case": "range-of-one",
+  "about": "Lower equal to Upper",
+  "expect": [
+    {"receiver":"slider","accept":true,"state":{"Lower":7,"Upper":7,"Pos":7,"Page":1,"Line":1}},
+    {"receiver":"spin","accept":true,"state":{"Lower":7,"Upper":7,"Pos":7,"Base":10}},
+    {"receiver":"scroll-bar","accept":true,"state":{"Lower":7,"Upper":7,"Pos":7,"Page":0}}
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "layout": "Check",
+  "case": "checked",
+  "about": "1.  A push button has no state, and refuses every body",
+  "expect": [
+    {"receiver":"two-state","accept":true,"canonical":true,"state":{"Check":1}},
+    {"receiver":"three-state","accept":true,"canonical":true,"state":{"Check":1}},
+    {"receiver":"radio","accept":true,"canonical":true,"state":{"Check":1}},
+    {"receiver":"push","accept":false}
+  ]
+}

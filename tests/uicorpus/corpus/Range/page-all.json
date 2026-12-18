@@ -1,0 +1,10 @@
+{
+  "layout": "Range",
+  "case": "page-all",
+  "about": "A page as large as the range: nothing to scroll",
+  "expect": [
+    {"receiver":"slider","accept":true,"state":{"Lower":0,"Upper":100,"Pos":0,"Page":101,"Line":1}},
+    {"receiver":"spin","accept":true,"state":{"Lower":0,"Upper":100,"Pos":0,"Base":10}},
+    {"receiver":"scroll-bar","accept":true,"state":{"Lower":0,"Upper":100,"Pos":0,"Page":101}}
+  ]
+}

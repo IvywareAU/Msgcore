@@ -1,0 +1,8 @@
+{
+  "layout": "StatusBar",
+  "case": "edge-absent",
+  "about": "A part needs an edge",
+  "expect": [
+    {"receiver":"bar","accept":false}
+  ]
+}

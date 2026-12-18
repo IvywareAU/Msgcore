@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "bar-and-was",
+  "about": "In a site and kept in it at once",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

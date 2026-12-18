@@ -1,0 +1,8 @@
+{
+  "layout": "BandBar",
+  "case": "cx-negative",
+  "about": "A width below 0",
+  "expect": [
+    {"receiver":"four","accept":false}
+  ]
+}

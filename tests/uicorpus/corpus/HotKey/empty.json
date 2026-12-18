@@ -1,0 +1,8 @@
+{
+  "layout": "HotKey",
+  "case": "empty",
+  "about": "No key",
+  "expect": [
+    {"receiver":"field","accept":true,"state":{"Key":0,"Mods":0}}
+  ]
+}

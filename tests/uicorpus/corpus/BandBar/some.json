@@ -1,0 +1,8 @@
+{
+  "layout": "BandBar",
+  "case": "some",
+  "about": "A band the body does not name is hidden, after the others",
+  "expect": [
+    {"receiver":"four","accept":true,"state":{"bands":[{"id":104,"cx":80,"state":0},{"id":102,"cx":80,"state":0},{"id":101,"cx":80,"state":8},{"id":103,"cx":80,"state":8}]}}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "layout": "Tree",
+  "case": "unknown-attributes",
+  "about": "Attributes no layout knows, and the adapter's own, are ignored",
+  "expect": [
+    {"receiver":"plain","accept":true,"state":{"items":[{"text":"root","data":"1","sel":0,"exp":0,"children":[{"text":"child","data":"2","sel":0,"more":0}]}]}},
+    {"receiver":"checks","accept":true,"state":{"items":[{"text":"root","data":"1","sel":0,"chk":0,"exp":0,"children":[{"text":"child","data":"2","sel":0,"chk":0,"more":0}]}]}}
+  ]
+}

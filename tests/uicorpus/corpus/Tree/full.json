@@ -1,0 +1,9 @@
+{
+  "layout": "Tree",
+  "case": "full",
+  "about": "Open and closed branches, the selection, and an item whose children are not loaded",
+  "expect": [
+    {"receiver":"plain","accept":true,"canonical":true,"state":{"items":[{"text":"b","data":"10","sel":0,"exp":1,"children":[{"text":"b2","data":"11","sel":0,"more":0},{"text":"b1","data":"12","sel":1,"more":0}]},{"text":"a","data":"20","sel":0,"exp":0,"children":[{"text":"a1","data":"21","sel":0,"exp":1,"children":[{"text":"a11","data":"22","sel":0,"more":0}]}]},{"text":"lazy","data":"30","sel":0,"more":1}]}},
+    {"receiver":"checks","accept":true,"canonical":true,"state":{"items":[{"text":"b","data":"10","sel":0,"chk":0,"exp":1,"children":[{"text":"b2","data":"11","sel":0,"chk":0,"more":0},{"text":"b1","data":"12","sel":1,"chk":0,"more":0}]},{"text":"a","data":"20","sel":0,"chk":0,"exp":0,"children":[{"text":"a1","data":"21","sel":0,"chk":0,"exp":1,"children":[{"text":"a11","data":"22","sel":0,"chk":0,"more":0}]}]},{"text":"lazy","data":"30","sel":0,"chk":0,"more":1}]}}
+  ]
+}

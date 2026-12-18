@@ -1,0 +1,10 @@
+{
+  "layout": "Check",
+  "case": "version-zero",
+  "about": "A version that never existed",
+  "expect": [
+    {"receiver":"two-state","accept":false},
+    {"receiver":"three-state","accept":false},
+    {"receiver":"radio","accept":false}
+  ]
+}

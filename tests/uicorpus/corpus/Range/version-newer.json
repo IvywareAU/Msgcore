@@ -1,0 +1,10 @@
+{
+  "layout": "Range",
+  "case": "version-newer",
+  "about": "v above the reader's version",
+  "expect": [
+    {"receiver":"slider","accept":false},
+    {"receiver":"spin","accept":false},
+    {"receiver":"scroll-bar","accept":false}
+  ]
+}

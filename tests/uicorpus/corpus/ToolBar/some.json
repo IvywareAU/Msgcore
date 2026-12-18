@@ -1,0 +1,8 @@
+{
+  "layout": "ToolBar",
+  "case": "some",
+  "about": "A button the body does not name is hidden, after the others",
+  "expect": [
+    {"receiver":"six","accept":true,"state":{"buttons":[{"id":13,"state":4},{"id":11,"state":4},{"id":12,"state":12},{"id":50,"sep":90,"state":12},{"id":14,"state":12}]}}
+  ]
+}

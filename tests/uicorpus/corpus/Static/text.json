@@ -1,0 +1,10 @@
+{
+  "layout": "Static",
+  "case": "text",
+  "about": "A label's text",
+  "expect": [
+    {"receiver":"label","accept":true,"canonical":true,"state":{"Text":"Temperature °C"}},
+    {"receiver":"icon","accept":false},
+    {"receiver":"bitmap","accept":false}
+  ]
+}

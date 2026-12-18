@@ -1,0 +1,8 @@
+{
+  "layout": "ToolBar",
+  "case": "buttons-1025",
+  "about": "More than 1,024 entries",
+  "expect": [
+    {"receiver":"six","accept":false}
+  ]
+}

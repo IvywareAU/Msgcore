@@ -1,0 +1,10 @@
+{
+  "layout": "Static",
+  "case": "image-and-text",
+  "about": "An image control has no text",
+  "expect": [
+    {"receiver":"label","accept":false},
+    {"receiver":"icon","accept":false},
+    {"receiver":"bitmap","accept":false}
+  ]
+}

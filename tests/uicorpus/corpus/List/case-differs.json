@@ -1,0 +1,14 @@
+{
+  "layout": "List",
+  "case": "case-differs",
+  "about": "Two texts that differ only in case are two entries",
+  "expect": [
+    {"receiver":"drop-down","accept":true,"state":{"entries":[{"text":"Alpha","data":"1"},{"text":"alpha","data":"2"}],"CurSel":-1}},
+    {"receiver":"drop-down-images","accept":true,"state":{"entries":[{"text":"Alpha","data":"1","img":-1,"simg":-1,"ovl":0,"ind":0},{"text":"alpha","data":"2","img":-1,"simg":-1,"ovl":0,"ind":0}],"CurSel":-1}},
+    {"receiver":"single","accept":true,"state":{"entries":[{"text":"Alpha","data":"1"},{"text":"alpha","data":"2"}],"selected":[]}},
+    {"receiver":"multiple","accept":true,"state":{"entries":[{"text":"Alpha","data":"1"},{"text":"alpha","data":"2"}],"selected":[],"Caret":0}},
+    {"receiver":"none","accept":true,"state":{"entries":[{"text":"Alpha","data":"1"},{"text":"alpha","data":"2"}],"selected":[]}},
+    {"receiver":"checks-2","accept":true,"state":{"entries":[{"text":"Alpha","data":"1","chk":0,"dis":0},{"text":"alpha","data":"2","chk":0,"dis":0}],"selected":[]}},
+    {"receiver":"checks-3","accept":true,"state":{"entries":[{"text":"Alpha","data":"1","chk":0,"dis":0},{"text":"alpha","data":"2","chk":0,"dis":0}],"selected":[]}}
+  ]
+}

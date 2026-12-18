@@ -1,0 +1,14 @@
+{
+  "layout": "List",
+  "case": "version-zero",
+  "about": "A version that never existed",
+  "expect": [
+    {"receiver":"drop-down","accept":false},
+    {"receiver":"drop-down-images","accept":false},
+    {"receiver":"single","accept":false},
+    {"receiver":"multiple","accept":false},
+    {"receiver":"none","accept":false},
+    {"receiver":"checks-2","accept":false},
+    {"receiver":"checks-3","accept":false}
+  ]
+}

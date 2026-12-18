@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "mru-40000",
+  "about": "So are widths",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

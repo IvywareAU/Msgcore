@@ -1,0 +1,9 @@
+{
+  "layout": "Edit",
+  "case": "sel-wrong-type",
+  "about": "Sel as text",
+  "expect": [
+    {"receiver":"multi-line","accept":false},
+    {"receiver":"limit-10","accept":false}
+  ]
+}

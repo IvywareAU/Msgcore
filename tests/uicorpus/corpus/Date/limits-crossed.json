@@ -1,0 +1,11 @@
+{
+  "layout": "Date",
+  "case": "limits-crossed",
+  "about": "Least after Most",
+  "expect": [
+    {"receiver":"picker","accept":false},
+    {"receiver":"picker-or-none","accept":false},
+    {"receiver":"calendar","accept":false},
+    {"receiver":"calendar-10-days","accept":false}
+  ]
+}

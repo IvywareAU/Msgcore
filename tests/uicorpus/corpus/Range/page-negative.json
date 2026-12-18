@@ -1,0 +1,10 @@
+{
+  "layout": "Range",
+  "case": "page-negative",
+  "about": "Page below 0.  A spin button does not read Page",
+  "expect": [
+    {"receiver":"slider","accept":false},
+    {"receiver":"spin","accept":true,"state":{"Lower":0,"Upper":100,"Pos":0,"Base":10}},
+    {"receiver":"scroll-bar","accept":false}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "layout": "List",
+  "case": "punctuation",
+  "about": "A name may hold any character, the store's own path characters too",
+  "expect": [
+    {"receiver":"drop-down","accept":true,"state":{"entries":[{"text":"report.txt","data":"1"},{"text":"C:\\dir\\a^b","data":"2"},{"text":"me@host:80","data":"3"},{"text":"a/b*c?\"<|>","data":"4"},{"text":" two words ","data":"5"}],"CurSel":-1}},
+    {"receiver":"drop-down-images","accept":true,"state":{"entries":[{"text":"report.txt","data":"1","img":-1,"simg":-1,"ovl":0,"ind":0},{"text":"C:\\dir\\a^b","data":"2","img":-1,"simg":-1,"ovl":0,"ind":0},{"text":"me@host:80","data":"3","img":-1,"simg":-1,"ovl":0,"ind":0},{"text":"a/b*c?\"<|>","data":"4","img":-1,"simg":-1,"ovl":0,"ind":0},{"text":" two words ","data":"5","img":-1,"simg":-1,"ovl":0,"ind":0}],"CurSel":-1}},
+    {"receiver":"single","accept":true,"state":{"entries":[{"text":"report.txt","data":"1"},{"text":"C:\\dir\\a^b","data":"2"},{"text":"me@host:80","data":"3"},{"text":"a/b*c?\"<|>","data":"4"},{"text":" two words ","data":"5"}],"selected":[]}},
+    {"receiver":"multiple","accept":true,"state":{"entries":[{"text":"report.txt","data":"1"},{"text":"C:\\dir\\a^b","data":"2"},{"text":"me@host:80","data":"3"},{"text":"a/b*c?\"<|>","data":"4"},{"text":" two words ","data":"5"}],"selected":[],"Caret":0}},
+    {"receiver":"none","accept":true,"state":{"entries":[{"text":"report.txt","data":"1"},{"text":"C:\\dir\\a^b","data":"2"},{"text":"me@host:80","data":"3"},{"text":"a/b*c?\"<|>","data":"4"},{"text":" two words ","data":"5"}],"selected":[]}},
+    {"receiver":"checks-2","accept":true,"state":{"entries":[{"text":"report.txt","data":"1","chk":0,"dis":0},{"text":"C:\\dir\\a^b","data":"2","chk":0,"dis":0},{"text":"me@host:80","data":"3","chk":0,"dis":0},{"text":"a/b*c?\"<|>","data":"4","chk":0,"dis":0},{"text":" two words ","data":"5","chk":0,"dis":0}],"selected":[]}},
+    {"receiver":"checks-3","accept":true,"state":{"entries":[{"text":"report.txt","data":"1","chk":0,"dis":0},{"text":"C:\\dir\\a^b","data":"2","chk":0,"dis":0},{"text":"me@host:80","data":"3","chk":0,"dis":0},{"text":"a/b*c?\"<|>","data":"4","chk":0,"dis":0},{"text":" two words ","data":"5","chk":0,"dis":0}],"selected":[]}}
+  ]
+}

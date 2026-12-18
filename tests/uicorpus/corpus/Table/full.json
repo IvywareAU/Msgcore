@@ -1,0 +1,8 @@
+{
+  "layout": "Table",
+  "case": "full",
+  "about": "Three columns in another display order, three rows, two selected, focus",
+  "expect": [
+    {"receiver":"report","accept":true,"canonical":true,"state":{"Columns":[{"text":"Name","width":120,"fmt":0,"pos":2},{"text":"Size","width":80,"fmt":1,"pos":0},{"text":"Kind","width":60,"fmt":2,"pos":1}],"Rows":[{"cells":["a.txt","10","text"],"data":"1","sel":1},{"cells":["b","20",""],"data":"78187493530","sel":0},{"cells":["b","","folder"],"data":"3","sel":1}],"Focus":2}}
+  ]
+}

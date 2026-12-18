@@ -1,0 +1,9 @@
+{
+  "layout": "Edit",
+  "case": "full",
+  "about": "Every field, two lines, and characters of one, two, three and four UTF-8 bytes",
+  "expect": [
+    {"receiver":"multi-line","accept":true,"canonical":true,"state":{"Text":"first\u000d\u000asecond é 中 😀","Sel":2,"SelEnd":9,"ReadOnly":1}},
+    {"receiver":"limit-10","accept":false}
+  ]
+}

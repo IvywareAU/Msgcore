@@ -1,0 +1,9 @@
+{
+  "layout": "Table",
+  "case": "two-selected",
+  "about": "Two selected rows: a single-selection list cannot show them, and refuses",
+  "expect": [
+    {"receiver":"report","accept":true,"state":{"Columns":[{"text":"Name","width":120,"fmt":0,"pos":0},{"text":"Value","width":80,"fmt":1,"pos":1}],"Rows":[{"cells":["a",""],"data":"1","sel":1},{"cells":["b",""],"data":"2","sel":1}],"Focus":-1}},
+    {"receiver":"report-single","accept":false}
+  ]
+}

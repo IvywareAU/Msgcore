@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "side-as-bar",
+  "about": "A side is not a bar",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

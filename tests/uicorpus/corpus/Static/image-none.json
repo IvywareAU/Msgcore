@@ -1,0 +1,10 @@
+{
+  "layout": "Static",
+  "case": "image-none",
+  "about": "Image 0 takes the image away",
+  "expect": [
+    {"receiver":"label","accept":true,"state":{"Text":""}},
+    {"receiver":"icon","accept":true,"state":{"Image":0,"ImageId":0}},
+    {"receiver":"bitmap","accept":true,"state":{"Image":0,"ImageId":0}}
+  ]
+}

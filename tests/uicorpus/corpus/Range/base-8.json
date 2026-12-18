@@ -1,0 +1,10 @@
+{
+  "layout": "Range",
+  "case": "base-8",
+  "about": "Base is 10 or 16.  Only a spin button reads Base",
+  "expect": [
+    {"receiver":"slider","accept":true,"state":{"Lower":0,"Upper":100,"Pos":0,"Page":20,"Line":1}},
+    {"receiver":"spin","accept":false},
+    {"receiver":"scroll-bar","accept":true,"state":{"Lower":0,"Upper":100,"Pos":0,"Page":0}}
+  ]
+}

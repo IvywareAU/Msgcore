@@ -1,0 +1,10 @@
+{
+  "layout": "Static",
+  "case": "two-texts",
+  "about": "Only the first Text is read: this layout has no parts",
+  "expect": [
+    {"receiver":"label","accept":true,"state":{"Text":"one"}},
+    {"receiver":"icon","accept":false},
+    {"receiver":"bitmap","accept":false}
+  ]
+}

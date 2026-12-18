@@ -1,0 +1,8 @@
+{
+  "layout": "ToolBar",
+  "case": "version-uint8",
+  "about": "v in another integer type",
+  "expect": [
+    {"receiver":"six","accept":true,"state":{"buttons":[{"id":12,"state":4},{"id":11,"state":4},{"id":13,"state":12},{"id":50,"sep":90,"state":12},{"id":14,"state":12}]}}
+  ]
+}

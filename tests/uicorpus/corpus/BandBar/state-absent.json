@@ -1,0 +1,8 @@
+{
+  "layout": "BandBar",
+  "case": "state-absent",
+  "about": "state absent reads as 0",
+  "expect": [
+    {"receiver":"four","accept":true,"state":{"bands":[{"id":101,"cx":80,"state":0},{"id":102,"cx":80,"state":8},{"id":103,"cx":80,"state":8},{"id":104,"cx":80,"state":8}]}}
+  ]
+}

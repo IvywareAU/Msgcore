@@ -1,0 +1,10 @@
+{
+  "layout": "Range",
+  "case": "scroll-bar-body",
+  "about": "Every field a scroll bar writes",
+  "expect": [
+    {"receiver":"slider","accept":true,"state":{"Lower":0,"Upper":99,"Pos":90,"Page":10,"Line":1}},
+    {"receiver":"spin","accept":true,"state":{"Lower":0,"Upper":99,"Pos":90,"Base":10}},
+    {"receiver":"scroll-bar","accept":true,"canonical":true,"state":{"Lower":0,"Upper":99,"Pos":90,"Page":10}}
+  ]
+}

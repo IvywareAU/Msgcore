@@ -1,0 +1,9 @@
+{
+  "layout": "Edit",
+  "case": "sel-all",
+  "about": "SelEnd may equal the length",
+  "expect": [
+    {"receiver":"multi-line","accept":true,"state":{"Text":"abc","Sel":0,"SelEnd":3,"ReadOnly":0}},
+    {"receiver":"limit-10","accept":true,"state":{"Text":"abc","Sel":0,"SelEnd":3,"ReadOnly":0}}
+  ]
+}

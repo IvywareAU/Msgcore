@@ -1,0 +1,8 @@
+{
+  "layout": "ToolBar",
+  "case": "version-wrong-type",
+  "about": "v as text",
+  "expect": [
+    {"receiver":"six","accept":false}
+  ]
+}

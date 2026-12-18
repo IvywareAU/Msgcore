@@ -1,0 +1,9 @@
+{
+  "layout": "Tree",
+  "case": "more-text",
+  "about": "more as text",
+  "expect": [
+    {"receiver":"plain","accept":false},
+    {"receiver":"checks","accept":false}
+  ]
+}

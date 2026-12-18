@@ -1,0 +1,9 @@
+{
+  "layout": "Edit",
+  "case": "unknown-attributes",
+  "about": "Attributes no layout knows, and the adapter's own, are ignored",
+  "expect": [
+    {"receiver":"multi-line","accept":true,"state":{"Text":"abc","Sel":0,"SelEnd":0,"ReadOnly":0}},
+    {"receiver":"limit-10","accept":true,"state":{"Text":"abc","Sel":0,"SelEnd":0,"ReadOnly":0}}
+  ]
+}

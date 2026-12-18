@@ -1,0 +1,10 @@
+{
+  "layout": "Static",
+  "case": "image-id-0",
+  "about": "Numbers start at 1",
+  "expect": [
+    {"receiver":"label","accept":false},
+    {"receiver":"icon","accept":false},
+    {"receiver":"bitmap","accept":false}
+  ]
+}

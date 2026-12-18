@@ -1,0 +1,8 @@
+{
+  "layout": "RadioGroup",
+  "case": "second",
+  "about": "The button at index 1",
+  "expect": [
+    {"receiver":"four","accept":true,"canonical":true,"state":{"Count":4,"Sel":1}}
+  ]
+}

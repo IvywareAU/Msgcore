@@ -1,0 +1,8 @@
+{
+  "layout": "BandBar",
+  "case": "cx-absent",
+  "about": "cx is required",
+  "expect": [
+    {"receiver":"four","accept":false}
+  ]
+}

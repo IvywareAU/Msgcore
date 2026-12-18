@@ -1,0 +1,8 @@
+{
+  "layout": "StatusBar",
+  "case": "version-wrong-type",
+  "about": "v as text",
+  "expect": [
+    {"receiver":"bar","accept":false}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "version-newer",
+  "about": "v above the reader's version",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

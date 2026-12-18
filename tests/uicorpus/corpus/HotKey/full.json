@@ -1,0 +1,8 @@
+{
+  "layout": "HotKey",
+  "case": "full",
+  "about": "Ctrl+Alt+Right: 2 + 4, and 8 for an extended key",
+  "expect": [
+    {"receiver":"field","accept":true,"canonical":true,"state":{"Key":39,"Mods":14}}
+  ]
+}

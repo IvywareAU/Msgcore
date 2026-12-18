@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "moved",
+  "about": "One bar left, one at the bottom and hidden, one floating, and no status bar",
+  "expect": [
+    {"receiver":"frame","accept":true,"state":{"sites":[{"side":"bottom","rows":[[303]]},{"side":"left","rows":[[301]]},{"side":"float","rows":[[302]]}],"bars":[{"id":301,"vis":1},{"id":302,"vis":1},{"id":303,"vis":0},{"id":59393,"vis":0}]}}
+  ]
+}

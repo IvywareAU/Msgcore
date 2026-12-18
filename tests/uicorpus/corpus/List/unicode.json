@@ -1,0 +1,14 @@
+{
+  "layout": "List",
+  "case": "unicode",
+  "about": "Names outside ASCII",
+  "expect": [
+    {"receiver":"drop-down","accept":true,"state":{"entries":[{"text":"café","data":"1"},{"text":"中文","data":"2"},{"text":"😀","data":"3"}],"CurSel":-1}},
+    {"receiver":"drop-down-images","accept":true,"state":{"entries":[{"text":"café","data":"1","img":-1,"simg":-1,"ovl":0,"ind":0},{"text":"中文","data":"2","img":-1,"simg":-1,"ovl":0,"ind":0},{"text":"😀","data":"3","img":-1,"simg":-1,"ovl":0,"ind":0}],"CurSel":-1}},
+    {"receiver":"single","accept":true,"state":{"entries":[{"text":"café","data":"1"},{"text":"中文","data":"2"},{"text":"😀","data":"3"}],"selected":[]}},
+    {"receiver":"multiple","accept":true,"state":{"entries":[{"text":"café","data":"1"},{"text":"中文","data":"2"},{"text":"😀","data":"3"}],"selected":[],"Caret":0}},
+    {"receiver":"none","accept":true,"state":{"entries":[{"text":"café","data":"1"},{"text":"中文","data":"2"},{"text":"😀","data":"3"}],"selected":[]}},
+    {"receiver":"checks-2","accept":true,"state":{"entries":[{"text":"café","data":"1","chk":0,"dis":0},{"text":"中文","data":"2","chk":0,"dis":0},{"text":"😀","data":"3","chk":0,"dis":0}],"selected":[]}},
+    {"receiver":"checks-3","accept":true,"state":{"entries":[{"text":"café","data":"1","chk":0,"dis":0},{"text":"中文","data":"2","chk":0,"dis":0},{"text":"😀","data":"3","chk":0,"dis":0}],"selected":[]}}
+  ]
+}

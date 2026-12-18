@@ -1,0 +1,11 @@
+{
+  "layout": "Date",
+  "case": "version-uint8",
+  "about": "v in another integer type",
+  "expect": [
+    {"receiver":"picker","accept":true,"state":{"Date":20260615,"Time":0,"Least":0,"LeastTime":0,"Most":0,"MostTime":0}},
+    {"receiver":"picker-or-none","accept":true,"state":{"Date":20260615,"Time":0,"Least":0,"LeastTime":0,"Most":0,"MostTime":0}},
+    {"receiver":"calendar","accept":true,"state":{"Date":20260615,"Until":20260615,"Least":0,"Most":0}},
+    {"receiver":"calendar-10-days","accept":true,"state":{"Date":20260615,"Until":20260615,"Least":0,"Most":0}}
+  ]
+}

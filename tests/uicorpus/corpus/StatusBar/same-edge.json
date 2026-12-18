@@ -1,0 +1,8 @@
+{
+  "layout": "StatusBar",
+  "case": "same-edge",
+  "about": "A part of no width",
+  "expect": [
+    {"receiver":"bar","accept":true,"state":{"parts":[{"text":"a","edge":50,"style":0},{"text":"b","edge":50,"style":0},{"text":"c","edge":-1,"style":0}]}}
+  ]
+}

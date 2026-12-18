@@ -1,0 +1,8 @@
+{
+  "layout": "Progress",
+  "case": "state-4",
+  "about": "No such state",
+  "expect": [
+    {"receiver":"bar","accept":false}
+  ]
+}

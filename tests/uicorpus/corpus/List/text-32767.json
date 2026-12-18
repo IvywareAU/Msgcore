@@ -1,0 +1,14 @@
+{
+  "layout": "List",
+  "case": "text-32767",
+  "about": "The longest text",
+  "expect": [
+    {"receiver":"drop-down","accept":true,"state":{"entries":[{"text":{"utf8Bytes":32767,"fnv1a":"81a5dd65"},"data":"1"}],"CurSel":-1}},
+    {"receiver":"drop-down-images","accept":true,"state":{"entries":[{"text":{"utf8Bytes":32767,"fnv1a":"81a5dd65"},"data":"1","img":-1,"simg":-1,"ovl":0,"ind":0}],"CurSel":-1}},
+    {"receiver":"single","accept":true,"state":{"entries":[{"text":{"utf8Bytes":32767,"fnv1a":"81a5dd65"},"data":"1"}],"selected":[]}},
+    {"receiver":"multiple","accept":true,"state":{"entries":[{"text":{"utf8Bytes":32767,"fnv1a":"81a5dd65"},"data":"1"}],"selected":[],"Caret":0}},
+    {"receiver":"none","accept":true,"state":{"entries":[{"text":{"utf8Bytes":32767,"fnv1a":"81a5dd65"},"data":"1"}],"selected":[]}},
+    {"receiver":"checks-2","accept":true,"state":{"entries":[{"text":{"utf8Bytes":32767,"fnv1a":"81a5dd65"},"data":"1","chk":0,"dis":0}],"selected":[]}},
+    {"receiver":"checks-3","accept":true,"state":{"entries":[{"text":{"utf8Bytes":32767,"fnv1a":"81a5dd65"},"data":"1","chk":0,"dis":0}],"selected":[]}}
+  ]
+}

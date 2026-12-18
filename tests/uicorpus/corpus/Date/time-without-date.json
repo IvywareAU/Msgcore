@@ -1,0 +1,11 @@
+{
+  "layout": "Date",
+  "case": "time-without-date",
+  "about": "A time needs a date",
+  "expect": [
+    {"receiver":"picker","accept":false},
+    {"receiver":"picker-or-none","accept":false},
+    {"receiver":"calendar","accept":false},
+    {"receiver":"calendar-10-days","accept":false}
+  ]
+}

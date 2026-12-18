@@ -1,0 +1,8 @@
+{
+  "layout": "BandBar",
+  "case": "empty",
+  "about": "Every band is hidden",
+  "expect": [
+    {"receiver":"four","accept":true,"state":{"bands":[{"id":101,"cx":80,"state":8},{"id":102,"cx":80,"state":8},{"id":103,"cx":80,"state":8},{"id":104,"cx":80,"state":8}]}}
+  ]
+}

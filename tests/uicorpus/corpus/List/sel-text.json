@@ -1,0 +1,14 @@
+{
+  "layout": "List",
+  "case": "sel-text",
+  "about": "sel as text",
+  "expect": [
+    {"receiver":"drop-down","accept":true,"state":{"entries":[{"text":"one","data":"1"},{"text":"two","data":"2"}],"CurSel":-1}},
+    {"receiver":"drop-down-images","accept":true,"state":{"entries":[{"text":"one","data":"1","img":-1,"simg":-1,"ovl":0,"ind":0},{"text":"two","data":"2","img":-1,"simg":-1,"ovl":0,"ind":0}],"CurSel":-1}},
+    {"receiver":"single","accept":false},
+    {"receiver":"multiple","accept":false},
+    {"receiver":"none","accept":false},
+    {"receiver":"checks-2","accept":false},
+    {"receiver":"checks-3","accept":false}
+  ]
+}

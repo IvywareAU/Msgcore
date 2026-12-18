@@ -1,0 +1,11 @@
+{
+  "layout": "Date",
+  "case": "until-first",
+  "about": "Until before Date",
+  "expect": [
+    {"receiver":"picker","accept":true,"state":{"Date":20260615,"Time":0,"Least":0,"LeastTime":0,"Most":0,"MostTime":0}},
+    {"receiver":"picker-or-none","accept":true,"state":{"Date":20260615,"Time":0,"Least":0,"LeastTime":0,"Most":0,"MostTime":0}},
+    {"receiver":"calendar","accept":false},
+    {"receiver":"calendar-10-days","accept":false}
+  ]
+}

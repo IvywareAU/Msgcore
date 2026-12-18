@@ -1,0 +1,8 @@
+{
+  "layout": "Tabs",
+  "case": "version-wrong-type",
+  "about": "v as text",
+  "expect": [
+    {"receiver":"tabs","accept":false}
+  ]
+}

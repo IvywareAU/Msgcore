@@ -1,0 +1,9 @@
+{
+  "layout": "Address",
+  "case": "empty",
+  "about": "Absent: blank, which is not 0.0.0.0",
+  "expect": [
+    {"receiver":"any","accept":true,"state":{"Address":""}},
+    {"receiver":"first-field-10-to-20","accept":true,"state":{"Address":""}}
+  ]
+}

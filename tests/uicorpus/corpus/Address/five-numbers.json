@@ -1,0 +1,9 @@
+{
+  "layout": "Address",
+  "case": "five-numbers",
+  "about": "Five numbers",
+  "expect": [
+    {"receiver":"any","accept":false},
+    {"receiver":"first-field-10-to-20","accept":false}
+  ]
+}

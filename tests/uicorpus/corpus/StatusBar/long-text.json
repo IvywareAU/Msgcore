@@ -1,0 +1,8 @@
+{
+  "layout": "StatusBar",
+  "case": "long-text",
+  "about": "A part of 700 characters",
+  "expect": [
+    {"receiver":"bar","accept":true,"state":{"parts":[{"text":{"utf8Bytes":700,"fnv1a":"c93ae20a"},"edge":-1,"style":0}]}}
+  ]
+}

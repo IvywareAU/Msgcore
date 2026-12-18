@@ -1,0 +1,8 @@
+{
+  "layout": "Tabs",
+  "case": "cursel-past-end",
+  "about": "CurSel names no tab",
+  "expect": [
+    {"receiver":"tabs","accept":false}
+  ]
+}

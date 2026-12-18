@@ -1,0 +1,10 @@
+{
+  "layout": "Range",
+  "case": "spin-body",
+  "about": "Every field a spin button writes",
+  "expect": [
+    {"receiver":"slider","accept":true,"state":{"Lower":0,"Upper":255,"Pos":171,"Page":51,"Line":1}},
+    {"receiver":"spin","accept":true,"canonical":true,"state":{"Lower":0,"Upper":255,"Pos":171,"Base":16}},
+    {"receiver":"scroll-bar","accept":true,"state":{"Lower":0,"Upper":255,"Pos":171,"Page":0}}
+  ]
+}

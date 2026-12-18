@@ -1,0 +1,9 @@
+{
+  "layout": "Header",
+  "case": "columns-513",
+  "about": "More than 512 columns",
+  "expect": [
+    {"receiver":"three-columns","accept":false},
+    {"receiver":"four-columns","accept":false}
+  ]
+}

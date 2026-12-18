@@ -1,0 +1,8 @@
+{
+  "layout": "StatusBar",
+  "case": "end-not-last",
+  "about": "Only the last part may have -1",
+  "expect": [
+    {"receiver":"bar","accept":false}
+  ]
+}

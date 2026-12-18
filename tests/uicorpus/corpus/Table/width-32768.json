@@ -1,0 +1,8 @@
+{
+  "layout": "Table",
+  "case": "width-32768",
+  "about": "Width over 32,767",
+  "expect": [
+    {"receiver":"report","accept":false}
+  ]
+}

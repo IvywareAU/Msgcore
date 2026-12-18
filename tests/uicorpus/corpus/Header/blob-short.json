@@ -1,0 +1,9 @@
+{
+  "layout": "Header",
+  "case": "blob-short",
+  "about": "A count of 3 with two widths: never read past the end",
+  "expect": [
+    {"receiver":"three-columns","accept":false},
+    {"receiver":"four-columns","accept":false}
+  ]
+}

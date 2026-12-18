@@ -1,0 +1,8 @@
+{
+  "layout": "StatusBar",
+  "case": "right-to-left",
+  "about": "Style 0x400, alone and with another",
+  "expect": [
+    {"receiver":"bar","accept":true,"state":{"parts":[{"text":"a","edge":50,"style":1024},{"text":"b","edge":-1,"style":1280}]}}
+  ]
+}

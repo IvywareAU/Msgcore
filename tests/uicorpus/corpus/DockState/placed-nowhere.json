@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "placed-nowhere",
+  "about": "Floats now, and the body says nothing of where it goes",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

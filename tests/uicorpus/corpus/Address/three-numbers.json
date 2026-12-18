@@ -1,0 +1,9 @@
+{
+  "layout": "Address",
+  "case": "three-numbers",
+  "about": "Three numbers",
+  "expect": [
+    {"receiver":"any","accept":false},
+    {"receiver":"first-field-10-to-20","accept":false}
+  ]
+}

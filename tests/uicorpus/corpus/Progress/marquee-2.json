@@ -1,0 +1,8 @@
+{
+  "layout": "Progress",
+  "case": "marquee-2",
+  "about": "Marquee is 0 or 1",
+  "expect": [
+    {"receiver":"bar","accept":false}
+  ]
+}

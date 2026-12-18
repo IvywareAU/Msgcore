@@ -1,0 +1,8 @@
+{
+  "layout": "DockState",
+  "case": "was-unknown",
+  "about": "A place kept for no bar",
+  "expect": [
+    {"receiver":"frame","accept":false}
+  ]
+}

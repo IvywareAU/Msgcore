@@ -1,0 +1,10 @@
+{
+  "layout": "Check",
+  "case": "version-uint8",
+  "about": "v in another integer type",
+  "expect": [
+    {"receiver":"two-state","accept":true,"state":{"Check":0}},
+    {"receiver":"three-state","accept":true,"state":{"Check":0}},
+    {"receiver":"radio","accept":true,"state":{"Check":0}}
+  ]
+}

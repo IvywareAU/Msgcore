@@ -1,0 +1,8 @@
+{
+  "layout": "BandBar",
+  "case": "band-twice",
+  "about": "Named twice",
+  "expect": [
+    {"receiver":"four","accept":false}
+  ]
+}
