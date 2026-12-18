@@ -3,7 +3,7 @@
 User-facing changes, newest first. The full rationale for every version, including the ones
 before this file existed, is kept in `Msgcore_version.h`.
 
-## 4.2.0 (not released yet)
+## 4.2.0
 
 A minor release: the flat C API (`Msgcore_c.h`) gains functions, and nothing on it is removed or
 changed in signature. Saved files and the message image are unchanged.
