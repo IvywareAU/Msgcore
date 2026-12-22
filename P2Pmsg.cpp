@@ -6883,9 +6883,8 @@ P2PmsgData_pData ( const P3PmsgData& oData, bool bChain )
 //  that declares more is then refused by VBLockData_CopyBound instead of
 //  being read past its block.
 //       : MEASURED FROM THE VALUE TO THE END OF ITS OWN BLOCK, not asked of
-//         P2PmsgObject_Sizeof_VBLockData: that answers by block kind and has no
-//         answer for an Item wrapping Data (VBLockData_Sizeof_Alloc asserts and
-//         returns 0 there), which is what a list element is. The checked walk
+//         P2PmsgObject_Sizeof_VBLockData: that answers by block kind, and for a
+//         kind it does not know VBLockData_Sizeof_Alloc asserts. The checked walk
 //         runs first -- P2PmsgObject_pData bounds every block of the chain
 //         against the image -- and the second walk below re-reads the same
 //         bytes only to learn which block the value ended in.

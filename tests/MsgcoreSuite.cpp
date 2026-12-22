@@ -7776,18 +7776,30 @@ static void Test_ListAcrossAddressing()
             TF_CHECK_EQ ( oList.GetNext(aPos).c_int(), 1 );
             TF_CHECK_EQ ( oList.GetNext(aPos).c_int(), 2 );
 
-#ifdef NDEBUG
+            //  A value that fits is stored in the element, not in a new block.
+            //  VBLockData_Sizeof_Alloc had no answer for a list element: it
+            //  asserted in Debug, and in Release its 0 chained every one.
+            //  Trimmed first, so that a new block has to lengthen the image.
+            oMsg.TrimP2Piomage ( );
+            const size_t nImage = Skeleton_Image ( oMsg ).size ( );
+            aPos = oList.GetHeadPos ( );
+            oList.GetNext(aPos) = P3PmsgData ( (int)7 );
+            TF_CHECK_EQ ( Skeleton_Image ( oMsg ).size ( ), nImage );
+            aPos = oList.GetHeadPos ( );
+            P3PmsgData& oHead = oList.GetNext ( aPos );
+            TF_CHECK_EQ ( oHead.c_int(), 7 );
+            TF_CHECK ( oHead.VerifyContainment ( ) != FALSE );
+            oHead.AssertValid ( );                 // throws if it finds damage
+
             //  Growing an element replaces its value with the address of a new
-            //  block, which is what the 10 bytes are for. Release only: growing
-            //  one asserts in Debug on every platform, since
-            //  VBLockData_Sizeof_Alloc has no case for a list element.
+            //  block, which is what the 10 bytes are for.
             const wchar_t *const kLong = L"longer than the element was made for";
             aPos = oList.GetHeadPos ( );
             oList.GetNext(aPos) = P3PmsgData ( kLong );
             aPos = oList.GetHeadPos ( );
             TF_CHECK ( wcscmp ( oList.GetNext(aPos).c_wstr(), kLong ) == 0 );
             TF_CHECK_EQ ( oList.GetNext(aPos).c_int(), 2 );
-#endif
+            TF_CHECK_EQ ( (int)oList.GetCount(), 3 );
 
             const std::vector<char> vImage = Skeleton_Image ( oMsg );
             TF_CHECK ( WireTrim_Adopts ( vImage.data(), vImage.size(), VBLockBSTR_MSG ) );
