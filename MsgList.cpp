@@ -195,17 +195,18 @@ P3PmsgList::AddListHead ( const P3PmsgData& oData )
     VBLaddr  nSizeofItem;
 
     // Allocation
+    const VBLsize nSizeofData = P2PmsgData_SizeofOnHeap ( OBJ__uVBLock, oData );
     nSizeofItem = VBLockItem_Sizeof ( OBJ__uVBLock )
-                + oData.P3PmsgData::Sizeof();
+                + nSizeofData;
     aItem__     = OBJ__Alloc ( VBLock_Item, nSizeofItem );
     VBLock *pVBLock = (VBLock *)OBJ__Msg2Phys(aItem__);
     VBLockItem_Init ( OBJ__uVBLock, VBLock_pItem(pVBLock), VBLock_Data );
     VBLockData_Init ( VBLock_pData(pVBLock)
                     , VBLockAttr_DEFAULT, oData.DataType()
-                    , oData.P3PmsgData::Sizeof() );
+                    , nSizeofData );
 
     // Copy
-    VBLockData_Copy ( VBLock_pData(pVBLock), oData.P3PmsgData::Sizeof()
+    VBLockData_Copy ( VBLock_pData(pVBLock), nSizeofData
                     , P2PmsgData_pData(oData)
                     , P2PmsgData_SizeofReadable ( oData, oData.P3PmsgData::Sizeof() ) );
                     //, oData.GetVBLockData(), oData.P3PmsgData::Sizeof() ); //TODO:LJM deprecated
@@ -268,17 +269,18 @@ P3PmsgList::AddListTail ( const P3PmsgData& oData )
     VBLsize  nSizeofItem;
 
     // Allocation
+    const VBLsize nSizeofData = P2PmsgData_SizeofOnHeap ( OBJ__uVBLock, oData );
     nSizeofItem = VBLockItem_Sizeof ( OBJ__uVBLock )
-                + oData.P3PmsgData::Sizeof();
+                + nSizeofData;
     VBLaddr aItem__ = OBJ__Alloc ( VBLock_Item, nSizeofItem );
     VBLock *pVBLock = (VBLock *)OBJ__Msg2Phys(aItem__);
     VBLockItem_Init ( OBJ__uVBLock, VBLock_pItem(pVBLock), VBLock_Data );
     VBLockData_Init ( VBLock_pData(pVBLock)
                     , VBLockAttr_DEFAULT, oData.DataType()
-                    , oData.P3PmsgData::Sizeof() );
+                    , nSizeofData );
 
     // Copy
-    VBLockData_Copy ( VBLock_pData(pVBLock), oData.P3PmsgData::Sizeof()
+    VBLockData_Copy ( VBLock_pData(pVBLock), nSizeofData
                     , P2PmsgData_pData(oData)
                     , P2PmsgData_SizeofReadable ( oData, oData.P3PmsgData::Sizeof() ) );
                     //, oData.GetVBLockData(), oData.P3PmsgData::Sizeof() ); //TODO:LJM deprecated

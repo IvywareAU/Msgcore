@@ -7752,6 +7752,61 @@ static void Test_SkeletonFastPath()
     }
 }
 
+//  A list in a message with other addressing than the build's. AddListHead and
+//  AddListTail sized the element for the build's, so on Win32 an element of a
+//  64-bit message got 6 bytes of data space where 10 are needed. The message's
+//  own root, sized the same way, is Test_SkeletonFastPath's 64-bit row.
+static void Test_ListAcrossAddressing()
+{
+    TF_CASE("list elements fit the message's addressing, whatever the build's is")
+    {
+        const UCHAR kWidths[] = { VBLock_Addr16, VBLock_Addr32, VBLock_Addr64 };
+        for ( UCHAR uWidth : kWidths )
+        {
+            P3PmsgBSTR oMsg ( uWidth, 2048 );
+            oMsg.InitItem ( VBLockBSTR_MSG, P3PmsgData ( ) );
+            P3PmsgList oList ( oMsg.r_item ( VBLockBSTR_MSG ).r_Desc()
+                                   .PushBack ( P3PmsgList ( L"L", P3PmsgData ( ) ) ) );
+            oList.AddListTail ( P3PmsgData ( (int)2 ) );
+            oList.AddListTail ( P3PmsgData ( ) );
+            oList.AddListHead ( P3PmsgData ( (int)1 ) );
+            TF_CHECK_EQ ( (int)oList.GetCount(), 3 );
+
+            VBLaddr aPos = oList.GetHeadPos ( );
+            TF_CHECK_EQ ( oList.GetNext(aPos).c_int(), 1 );
+            TF_CHECK_EQ ( oList.GetNext(aPos).c_int(), 2 );
+
+            //  A value that fits is stored in the element, not in a new block.
+            //  VBLockData_Sizeof_Alloc had no answer for a list element: it
+            //  asserted in Debug, and in Release its 0 chained every one.
+            //  Trimmed first, so that a new block has to lengthen the image.
+            oMsg.TrimP2Piomage ( );
+            const size_t nImage = Skeleton_Image ( oMsg ).size ( );
+            aPos = oList.GetHeadPos ( );
+            oList.GetNext(aPos) = P3PmsgData ( (int)7 );
+            TF_CHECK_EQ ( Skeleton_Image ( oMsg ).size ( ), nImage );
+            aPos = oList.GetHeadPos ( );
+            P3PmsgData& oHead = oList.GetNext ( aPos );
+            TF_CHECK_EQ ( oHead.c_int(), 7 );
+            TF_CHECK ( oHead.VerifyContainment ( ) != FALSE );
+            oHead.AssertValid ( );                 // throws if it finds damage
+
+            //  Growing an element replaces its value with the address of a new
+            //  block, which is what the 10 bytes are for.
+            const wchar_t *const kLong = L"longer than the element was made for";
+            aPos = oList.GetHeadPos ( );
+            oList.GetNext(aPos) = P3PmsgData ( kLong );
+            aPos = oList.GetHeadPos ( );
+            TF_CHECK ( wcscmp ( oList.GetNext(aPos).c_wstr(), kLong ) == 0 );
+            TF_CHECK_EQ ( oList.GetNext(aPos).c_int(), 2 );
+            TF_CHECK_EQ ( (int)oList.GetCount(), 3 );
+
+            const std::vector<char> vImage = Skeleton_Image ( oMsg );
+            TF_CHECK ( WireTrim_Adopts ( vImage.data(), vImage.size(), VBLockBSTR_MSG ) );
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------
 // B2 (3.8.0): the "definitely new" name filter (P2PmsgHeap_BumpShape,
 // MsgVBHeap.cpp). A filter that missed a change makes DeclareItem append a
@@ -8271,6 +8326,7 @@ void RunMsgcoreSuite()
     Test_WireTrim();
     Test_ArenaGrowth();
     Test_SkeletonFastPath();
+    Test_ListAcrossAddressing();
     Test_ContainerRegistries();
     Test_SplitRootPathScriptExtension();
     Test_SaveWhileHeld();

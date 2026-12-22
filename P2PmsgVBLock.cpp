@@ -1722,8 +1722,16 @@ ASSERT((uVBLock&VBLock_AddrMask)!=3||nSizeof_Data>=10);
       }
       if ( VBLockItem_IsData(pVBLockItem) )
       {
-        ASSERT(0);
-        return 0;
+        //  A list element: an Item wrapping a value, with no name before it.
+        //  This asserted and answered 0, so Debug stopped on any assignment to
+        //  an element, and Release moved the value to a chained block of its
+        //  own whether or not it fitted where it was.
+        //  0 for a block too small to hold the value's place at all, which
+        //  only a damaged or hostile image has: the subtraction would wrap.
+        VBLaddr      nAddrData    = (VBLaddr)VBLock_pData ( pVBLock );
+        if ( nAddrData > nVBLockAddrEnd )
+          return 0;
+        return (VBLsize)(nVBLockAddrEnd - nAddrData + 1);
       }
       ASSERT(0);
       return ~0;

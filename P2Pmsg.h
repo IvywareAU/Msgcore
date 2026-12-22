@@ -712,6 +712,10 @@ P2PmsgObject_Sizeof_VBLockData( const P3PmsgObject& oObject, BOOL bChain = TRUE 
 // what VBLockData_Copy may read from it (3.4.7). Not exported.
 VBLsize
 P2PmsgData_SizeofReadable ( const P3PmsgData& oData, VBLsize nSizeofDeclared );
+// Room to give a copy of oData on a heap addressed as uVBLock: its Sizeof(), which
+// goes by the heap the source is on, raised to what uVBLock needs. Not exported.
+VBLsize
+P2PmsgData_SizeofOnHeap ( UCHAR uVBLock, const P3PmsgData& oData );
 // Whether nBytes plus the terminator fit the blob value pData both by its
 // declared capacity and by the room its block really holds (3.4.7). pData is
 // P2PmsgObject_pData(oObject). Not exported.
@@ -955,6 +959,9 @@ P2PmsgField_Merge ( P3PmsgField& oField, const P3PmsgField& rhs );
 
 VBLsize
 P2PmsgName_SizeofLaidOut ( UCHAR uVBLock, const VBLockName *pName );
+// As P2PmsgData_SizeofOnHeap, for a field's name. Not exported.
+VBLsize
+P2PmsgName_SizeofOnHeap ( UCHAR uVBLock, const P3PmsgField& oField );
 VBLsize
 P2PmsgField_SizeofItem ( UCHAR uVBLock, const P3PmsgField& oField, BOOL bChain = TRUE );
 VBLsize

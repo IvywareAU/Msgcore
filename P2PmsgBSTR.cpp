@@ -173,8 +173,12 @@ P3PmsgBSTR::Init ( LPCWSTR lpszMsgName, const P3PmsgData& oItemData )
     UCHAR      uVBLaddrnn  = GetP2Pmsgnn();
     //VBLsize    nSizeof     = oField.Sizeof()
     //                       + VBLockItem_Sizeof(uVBLaddrnn);
+    const VBLsize nSizeofName = P2PmsgName_SizeofOnHeap ( uVBLaddrnn, oItem );
+    const VBLsize nSizeofData = P2PmsgData_SizeofOnHeap ( uVBLaddrnn, oItem );
     VBLsize    nSizeofItem = VBLockItem_Sizeof ( uVBLaddrnn )
-                           + oItem.P3PmsgItem::Sizeof ( );//uVBLaddrnn );
+                           + oItem.P3PmsgItem::Sizeof ( )
+                           + ( nSizeofName - oItem.P3PmsgName::Sizeof ( ) )
+                           + ( nSizeofData - oItem.P3PmsgData::Sizeof ( ) );
     // TODO:LJM This block needs auditing
     // Older implementation
 //ASSERT(AfxCheckMemory());
@@ -196,10 +200,10 @@ P3PmsgBSTR::Init ( LPCWSTR lpszMsgName, const P3PmsgData& oItemData )
     VBLockField_Init ( pField, 0xFF ); //TODO: LJM node to field cutover 0xFF );
     VBLockName_Init  ( uVBLaddrnn,VBLockField_pName(pField)
                      , VBLockAttr_DEFAULT | VBLockAttr_NULL
-                     , lpszMsgName, oItem.P3PmsgName::Sizeof() );
+                     , lpszMsgName, nSizeofName );
     VBLockData_Init  ( VBLockField_pData(uVBLaddrnn,pField)
                      , VBLockAttr_DEFAULT, oItemData.DataType()
-                     , oItemData.Sizeof() );
+                     , nSizeofData );
 
     m_oItem.Connect ( m_hBSTR, aVBLock, VBLock_Hdr_u_SizeNN(pVBLock) );
     m_oItem.r_data() = oItemData;
