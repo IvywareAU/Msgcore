@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <IvyMsgcoreConfig Condition="'$(IvyMsgcoreConfig)' == '' and '$(UseDebugLibraries)' == 'true'">Debug</IvyMsgcoreConfig>
+    <IvyMsgcoreConfig Condition="'$(IvyMsgcoreConfig)' == ''">Release</IvyMsgcoreConfig>
+    <IvyMsgcoreDir>$(MSBuildThisFileDirectory)x64\$(IvyMsgcoreConfig)\</IvyMsgcoreDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Platform)' == 'x64'">
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>$(IvyMsgcoreDir)Msgcore.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+  <Target Name="IvyMsgcoreCheckPlatform" BeforeTargets="PrepareForBuild" Condition="'$(Platform)' != 'x64'">
+    <Error Text="Ivyware.Msgcore supports x64 only; this project is building $(Platform)." />
+  </Target>
+  <Target Name="IvyMsgcoreCopy" AfterTargets="Build" Condition="'$(Platform)' == 'x64'">
+    <Copy SourceFiles="$(IvyMsgcoreDir)Msgcore.dll;$(IvyMsgcoreDir)Msgcore.pdb"
+          DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>
