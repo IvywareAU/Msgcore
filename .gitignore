@@ -59,3 +59,8 @@ CMakeFiles/
 # The release-readiness register is deliberately not in this repository.
 # It was withheld and now lives outside the tree; do not add it back.
 RELEASE_READINESS.md
+
+# NuGet packaging: staged binaries and pack output. The scripts beside them are tracked.
+/tools/nuget/stage/
+/tools/nuget/obj/
+/tools/nuget/bin/
