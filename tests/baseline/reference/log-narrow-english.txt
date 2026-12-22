@@ -1,0 +1,5 @@
+<time> [ERROR] [Baseline]Reference::Ïðèâåò, ìèð()
+    BaselineПривет, мир[HRESULT=-2147024891]
+    
+    Ïðèâåò, ìèð: -42,  2.50
+    ADVICE	: Ïðèâåò, ìèð

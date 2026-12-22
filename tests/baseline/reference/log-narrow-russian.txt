@@ -1,0 +1,5 @@
+<time> [ERROR] [Baseline]Reference::Привет, мир()
+    BaselineПривет, мир[HRESULT=-2147024891]
+    
+    Привет, мир: -42,  2.50
+    ADVICE	: Привет, мир
