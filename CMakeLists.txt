@@ -270,6 +270,21 @@ if(NOT WIN32 AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
         add_test(NAME msgcore_uicorpus
                  COMMAND msgcore_uicorpus ${CMAKE_CURRENT_SOURCE_DIR}/tests/uicorpus/corpus)
         set_tests_properties(msgcore_uicorpus PROPERTIES TIMEOUT 120)
+
+        # The stores and the log Msgcore 4.2.1 wrote, compared byte for byte, and the
+        # old stores read back. tests/baseline/README.md has the Windows half.
+        add_executable(msgcore_reference
+            tests/baseline/reference_files.cpp tests/uicorpus/bodydump.c)
+        target_include_directories(msgcore_reference PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+        target_compile_options(msgcore_reference PRIVATE
+            $<$<COMPILE_LANGUAGE:CXX>:-fpermissive>
+            "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/stdafx.h>")
+        target_link_libraries(msgcore_reference PRIVATE msgcore)
+        file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/reference)
+        add_test(NAME msgcore_reference
+                 COMMAND msgcore_reference ${CMAKE_CURRENT_BINARY_DIR}/reference
+                         ${CMAKE_CURRENT_SOURCE_DIR}/tests/baseline/reference)
+        set_tests_properties(msgcore_reference PROPERTIES TIMEOUT 120)
     endif()
 endif()
 
