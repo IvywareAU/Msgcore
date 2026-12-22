@@ -72,3 +72,7 @@ byte_order.md    -> VERSIONING.md          # sibling Targetcore's versioning not
 .gitignore -> RELEASE_READINESS.md               # ignore PATTERN, not a pointer: it exists to keep that
                                                  # document OUT of this repository, so the check demanding
                                                  # the file be present would defeat the line's whole purpose
+
+tools/nuget/Ivyware.Msgcore.nuspec -> stage\README.md   # file-list ROW, not a pointer: stage.ps1 copies
+                                                 # tools/nuget/README.md there on every pack, and stage\ is
+                                                 # git-ignored build output, so it must not be in the repository
