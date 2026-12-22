@@ -8,7 +8,7 @@ param(
   [string]$Expect = 'MSGCORE PACKAGE OK'
 )
 $ErrorActionPreference = 'Stop'
-$example = [regex]::Match([IO.File]::ReadAllText("$PSScriptRoot\README.md"), '(?s)```c\r?\n(.*?)```')
+$example = [regex]::Match([IO.File]::ReadAllText((Join-Path $PSScriptRoot 'README.md')), '(?s)```c\r?\n(.*?)```')
 if (-not $example.Success) { throw 'README.md has no C example' }
 if (Test-Path $Work) {
   if (-not (Test-Path "$Work\consumer.vcxproj")) { throw "$Work exists and is not a test folder" }
