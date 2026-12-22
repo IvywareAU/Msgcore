@@ -1,0 +1,111 @@
+# Copyright © 2026 Khrustal & Mann
+#              MELBOURNE, VICTORIA, AUSTRALIA, 3000
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+# implied. See the License for the specific language governing
+# permissions and limitations under the License.
+#
+# =============================================================================
+# nuget -- build Ivyware.Msgcore from a release tag and publish it to nuget.org.
+#
+# Started by hand only. It publishes with Trusted Publishing, so nuget.org needs a
+# policy for owner IvywareAU, repository Msgcore, workflow nuget.yml, and this
+# repository needs the secret NUGET_USER (a nuget.org user name, not an email).
+#
+# Publish Msgcore before the Targetcore package that pins it. A published version
+# can be unlisted but never deleted or replaced.
+# =============================================================================
+name: nuget
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Source tag, e.g. v4.2.2
+        required: true
+        type: string
+      version:
+        description: Package version, e.g. 4.2.2 or 4.2.2-preview.1
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Build, test and publish
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write     # Trusted Publishing
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      TAG: ${{ inputs.tag }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Check the version against the tag
+        run: |
+          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "'$env:VERSION' is not a package version" }
+          if ($env:TAG -ne "v$(($env:VERSION -split '-')[0])") { throw "tag $env:TAG does not match version $env:VERSION" }
+
+      # The package scripts come from the branch the workflow was started on; the
+      # source comes from the tag. They sit side by side: a clone nested inside
+      # another Msgcore checkout would pick up that one's Directory.Build.props.
+      - name: Check out the package files
+        uses: actions/checkout@v5
+        with:
+          path: pack
+      - name: Check out the tagged source
+        uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          path: src
+
+      - name: Build
+        working-directory: src
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -version '[18.0,19.0)' -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
+          if (-not $vs) { throw 'Visual Studio 2026 (18.x) not found' }
+          foreach ($c in 'Release', 'Debug') {
+            & "$vs\MSBuild\Current\Bin\amd64\MSBuild.exe" 'Msgcore(2026).vcxproj' /nologo /v:minimal /p:Configuration=$c /p:Platform=x64
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+
+      - name: Stage and pack
+        working-directory: pack/tools/nuget
+        run: |
+          ./stage.ps1 -Repo "$env:GITHUB_WORKSPACE\src"
+          dotnet restore pack.csproj
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet pack pack.csproj --no-build "-p:PkgVersion=$env:VERSION" -o "$env:GITHUB_WORKSPACE\feed"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Install the package in a new project and run it
+        run: ./pack/tools/nuget/test.ps1 -Version $env:VERSION -Feed "$env:GITHUB_WORKSPACE\feed" -Work "$env:RUNNER_TEMP\smoketest"
+
+      # The key lasts one hour, so it is requested last.
+      - name: NuGet login
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Push
+        env:
+          KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: |
+          dotnet nuget push "feed\Ivyware.Msgcore.$env:VERSION.nupkg" --api-key $env:KEY --source https://api.nuget.org/v3/index.json
+          exit $LASTEXITCODE
