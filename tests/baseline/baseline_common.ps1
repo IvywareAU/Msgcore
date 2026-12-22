@@ -61,11 +61,22 @@ function Build-Program([string]$Exe, [string[]]$Switches, [string[]]$Sources, [s
     if ($LASTEXITCODE) { throw "$Exe did not build (cl exit $LASTEXITCODE)" }
 }
 
-# Run one program and record a failure if it returns anything but 0.
-function Invoke-Check([string]$Name, [string]$Exe, [string[]]$Arguments) {
+# Run one program and record a failure if it returns anything but 0. One that is
+# still running after $Minutes is stopped: a Debug program that aborts waits at a
+# dialog that nobody on a runner can close.
+function Invoke-Check([string]$Name, [string]$Exe, [string[]]$Arguments, [int]$Minutes = 5) {
     Write-Host "== $Name"
-    & $Exe @Arguments | Out-Host
-    if ($LASTEXITCODE) { Add-BaselineFailure "$Name (exit $LASTEXITCODE)" }
+    $start = [System.Diagnostics.ProcessStartInfo]::new((Get-Command $Exe -CommandType Application | Select-Object -First 1).Source)
+    $start.UseShellExecute = $false
+    $start.WorkingDirectory = (Get-Location).ProviderPath
+    foreach ($argument in $Arguments) { $start.ArgumentList.Add($argument) }
+    $process = [System.Diagnostics.Process]::Start($start)
+    if (-not $process.WaitForExit($Minutes * 60000)) {
+        $process.Kill($true)
+        $process.WaitForExit()
+        Add-BaselineFailure "$Name (stopped after $Minutes minutes)"
+    }
+    elseif ($process.ExitCode) { Add-BaselineFailure "$Name (exit $($process.ExitCode))" }
 }
 
 # $Names is what class_sizes printed. Every class the headers export has to be
@@ -78,6 +89,11 @@ function Test-ClassList([string]$Repo, [string]$Marker, [string[]]$Names) {
     foreach ($name in $exported) {
         if ($name -notin $Names) { Add-BaselineFailure "$name is exported, but class_sizes.cpp does not measure it" }
     }
+}
+
+# Save "name size" lines with LF line ends, as they are in the repository.
+function Save-ClassSizes([string]$Path, [string[]]$Measured) {
+    [System.IO.File]::WriteAllText($Path, ($Measured -join "`n") + "`n")
 }
 
 # Compare "name size" lines with a recorded list and name each class that moved.
@@ -100,10 +116,28 @@ function Compare-ClassSizes([string[]]$Measured, [string]$Reference) {
     if ($script:BaselineFailures.Count -eq $before) { Write-Host "  same: $($got.Count) classes" }
 }
 
+# Print every measured file that is not the recorded one, so that a CI log is
+# enough to record it. Anything but plain ASCII with LF line ends is base64.
+function Show-NewResults([string]$Out, [string]$Reference) {
+    foreach ($file in Get-ChildItem $Out -File | Sort-Object Name) {
+        $bytes = [System.IO.File]::ReadAllBytes($file.FullName)
+        $encoded = [Convert]::ToBase64String($bytes)
+        $recorded = Join-Path $Reference $file.Name
+        if ((Test-Path $recorded) -and
+            [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($recorded)) -ceq $encoded) { continue }
+        $plain = -not ($bytes | Where-Object { $_ -gt 126 -or ($_ -lt 32 -and $_ -ne 10) } | Select-Object -First 1)
+        Write-Host "::group::Measured $($file.Name) ($($bytes.Length) bytes, $($plain ? 'text' : 'base64'))"
+        if ($plain) { Write-Host ([System.Text.Encoding]::ASCII.GetString($bytes)) -NoNewline }
+        else { Write-Host ($encoded -replace '(.{100})(?=.)', "`$1`n") }
+        Write-Host '::endgroup::'
+    }
+}
+
 # Print the verdict and return the exit code.
-function Complete-Baseline([string]$Out) {
+function Complete-Baseline([string]$Out, [string]$Reference) {
     Write-Host ''
     if ($script:BaselineFailures.Count) {
+        Show-NewResults $Out $Reference
         Write-Host "$($script:BaselineFailures.Count) difference(s) from the baseline. What was measured is in $Out"
         return 1
     }
