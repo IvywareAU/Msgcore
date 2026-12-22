@@ -31,5 +31,6 @@ compares the stores and `log-wide.txt`.
 ## Record it again
 
 Only for a change that is meant, such as a class that changes size in a major version. Add `-Record`,
-or take the files from the CI run (its log prints them, and its `baseline-*` artifact holds them), and read the difference before committing it. A
-store that no longer matches is a change of file format, and is never recorded again.
+or take the files from the CI run: its log prints each one that differs, and its `baseline-*` artifact
+holds them all. Read the difference before committing it. A store that no longer matches is a change of
+file format, and is never recorded again.
