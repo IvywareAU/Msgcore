@@ -14,3 +14,7 @@ tools/hooks/**   text eol=lf
 # The UI layout corpus (tests/uicorpus): bodies and the text corpusdump compares them
 # with, kept byte for byte on every platform. BODIES.txt and the .json are LF.
 tests/uicorpus/corpus/** -text
+
+# What 4.2.1 wrote (tests/baseline): compared byte for byte, CRLF and code page
+# 1251 included.
+tests/baseline/reference/** -text

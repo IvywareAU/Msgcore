@@ -1,0 +1,7 @@
+<time> [ERROR] [Baseline]Reference::Имя()
+    Baseline
+    Привет, мир: -42,  2.50, 0x0000BEEF
+    A🚀€ßёЁz
+    ADVICE	: Значение	tab
+<time> [WARNING] [Baseline]Reference(Имя=7, strText=Значение)
+    BaselineПривет, мир[HRESULT=262145]
