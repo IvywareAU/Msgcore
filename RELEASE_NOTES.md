@@ -3,6 +3,20 @@
 User-facing changes, newest first. The full rationale for every version, including the ones
 before this file existed, is kept in `Msgcore_version.h`.
 
+## 4.2.2
+
+A patch release. The flat C API, every exported class layout, the message image format and saved
+files are unchanged.
+
+- **Fixed: a 32-bit Windows build could not create a message with 64-bit addressing.**
+  `P3PmsgBSTR(VBLock_Addr64, ...)`, and Targetcore's `P2PeerMsg64`, threw in Release builds and
+  asserted in Debug. List elements added to such a message were given too little room as well.
+- **Fixed: assigning to a list element asserted in Debug builds**, on every platform.
+- **Assigning to a list element no longer wastes space in Release builds.** The value always moved
+  to a new block, even when it fitted where it was. It now stays in place, so a message changed this
+  way is shorter than the one 4.2.1 built. Both versions read both, but a byte-for-byte comparison
+  with an image saved by an earlier version can differ.
+
 ## 4.2.1
 
 A patch release. The flat C API, every exported class layout, the message image format and saved
