@@ -6916,6 +6916,27 @@ P2PmsgData_SizeofReadable ( const P3PmsgData& oData, VBLsize nSizeofDeclared )
     return nSizeofDeclared < nRoom ? nSizeofDeclared : nRoom;
 }
 //
+//  Room for a copy of a value or a name on a heap addressed as uVBLock
+//  NOTES: Sizeof() answers for the addressing of the source, which for a value
+//         built on the stack is the native one. A Win32 value is therefore sized
+//         for a 4 byte chain address, and a block of that size on a 64-bit heap
+//         has no room for the 8 byte one: 6 bytes of data space where 10 are
+//         needed. P3PmsgBSTR's constructor threw, or asserted in Debug.
+//       : THE LARGER OF THE TWO, not the heap's own size. On x64 the native size
+//         is never the smaller one, so what a stack value builds is unchanged.
+VBLsize
+P2PmsgData_SizeofOnHeap ( UCHAR uVBLock, const P3PmsgData& oData )
+{
+    const VBLsize nSizeof = VBLockData_Sizeof ( uVBLock, P2PmsgData_pData ( oData ) );
+    return max ( nSizeof, oData.P3PmsgData::Sizeof() );
+}
+VBLsize
+P2PmsgName_SizeofOnHeap ( UCHAR uVBLock, const P3PmsgField& oField )
+{
+    const VBLsize nSizeof = P2PmsgName_SizeofLaidOut ( uVBLock, P2PmsgObject_pName ( oField.r_Object(), TRUE ) );
+    return max ( nSizeof, oField.P3PmsgName::Sizeof() );
+}
+//
 //  Whether nBytes, and the 2-byte terminator VBLockData_BlobCopy writes after
 //  them, fit the blob value pData where it really lies (3.4.7)
 //  NOTES: THE SETTER TWIN OF VBLockData_CopyBound. c_vBlob, c_memcpy,
