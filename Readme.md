@@ -124,6 +124,34 @@ Win32 still emits more warnings than x64 under the identical regime, because the
 is `C4244` truncations and that is a property of the pointer width rather than of the
 switches.
 
+### Why MFC is being removed
+
+**Status: planned, not done.** On Windows, Msgcore still builds and runs against MFC. The
+first step has shipped: since 4.1.0 no MFC collection class (`CList`, `CMap`) is left.
+
+Msgcore has no windows or dialogs. What it still takes from MFC is a string class
+(`CString`), two date classes, one exception type, the debug macros and the extension-DLL
+build model. That small use has a real cost:
+
+- **MFC is optional in Visual Studio.** The C++ workload does not install it by default, so
+  building Msgcore from source can stop at a missing `afx.h` on a machine that is otherwise
+  ready.
+- **Package managers build from source.** vcpkg and Conan compile a library on the user's
+  machine or on a build server. Each of those needs MFC before it can build Msgcore, and a
+  server without it cannot test the package.
+- **It is a run-time dependency.** `Msgcore.dll` does not load without `mfc140u.dll`. The
+  Visual C++ Redistributable supplies the Release copy; the Debug copy comes only with
+  Visual Studio.
+- **It ties the C++ API to MFC.** Nine exported functions have `CString` in their signature,
+  so a C++ program must use the same MFC to link to them.
+- **There are two implementations to keep in step.** Linux has never used MFC:
+  `Platform/mfcshim.h` stands in for it. One implementation on both platforms removes a
+  source of differences.
+
+The flat C API (`Msgcore_c.h`), the message image format and saved files will not change.
+C++ programs will need changes where they use the `CString` functions, and a rebuild. MFC
+applications can go on using Msgcore.
+
 ## Building
 
 Eight configurations, two shapes:
