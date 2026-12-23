@@ -84,15 +84,14 @@ set(MSGCORE_SOURCES
 # Excluded on Linux: stdafx.cpp (PCH via target_precompile_headers).
 # The §2 orphan TUs this list used to exclude by name are deleted; nothing is out of scope.
 
-# CMake-on-Windows parity: mirror Msgcore(2026).vcxproj, which
-# builds Msgcore.dll as an MFC extension DLL using the SHARED MFC runtime (UseOfMfc=
-# Dynamic) + Unicode. CMAKE_MFC_FLAG must be set BEFORE add_library() (it is consumed
-# there to inject the MFC include/lib/_AFXDLL wiring). The Windows source set is identical
+# CMake-on-Windows parity: mirror Msgcore(2026).vcxproj, which builds Msgcore.dll
+# without MFC. CMAKE_MFC_FLAG is reset because a consumer that uses MFC can have set it
+# for the whole tree. The Windows source set is identical
 # to the Linux one PLUS the PCH — but target_precompile_headers below re-creates the PCH
 # on both, so no per-OS source difference is needed (the vcxproj's stdafx.cpp is the classic
 # /Yc TU, which CMake generates itself).
 if(WIN32)
-    set(CMAKE_MFC_FLAG 2)   # 2 = use MFC in a shared DLL (matches UseOfMfc=Dynamic)
+    set(CMAKE_MFC_FLAG 0)
     # Msgcore.rc carries VS_VERSION_INFO (company, product, version, copyright, all from
     # Msgcore_version.h) and the IDS_APP_TITLE string. Without it a CMake-built DLL has no
     # .rsrc section at all, so it reported EMPTY company and copyright to Explorer and to an
@@ -158,9 +157,8 @@ target_compile_definitions(msgcore PRIVATE Msgcore_EXPORTS)
 target_precompile_headers(msgcore PRIVATE stdafx.h)   # re-creates the stdafx.h PCH (§7)
 
 if(WIN32)
-    # Match the vcxproj preprocessor set (CMAKE_MFC_FLAG already adds _AFXDLL + the shared
-    # runtime). _AFXEXT marks this as an MFC extension DLL; Unicode is the character set.
-    target_compile_definitions(msgcore PRIVATE WIN32 _WINDOWS _AFXEXT _UNICODE UNICODE)
+    # Match the vcxproj preprocessor set. Unicode is the character set.
+    target_compile_definitions(msgcore PRIVATE WIN32 _WINDOWS _UNICODE UNICODE)
     # The CMake target is lowercase (targets are identifiers); the artifact must not be.
     # The vcxproj ships Msgcore.dll / Msgcore.lib and every downstream consumer, the shared
     # bin\<Config><Arch> tree included, resolves that name. On a case-insensitive filesystem
@@ -194,12 +192,10 @@ endif()
 # The DebugLib/ReleaseLib shape (MSCS_BUILD_STATIC_LIBS, off by default).
 #
 # Read out of Msgcore(2026).vcxproj rather than guessed: those configurations are
-# ConfigurationType=StaticLibrary with UseOfMfc still Dynamic, and their preprocessor set is
+# ConfigurationType=StaticLibrary, and their preprocessor set is
 # WIN32;_WINDOWS;_DEBUG;Msgcore_STATIC;Targetcore_STATIC -- so Msgcore_STATIC REPLACES
-# Msgcore_EXPORTS (there is nothing to export from an archive) and _AFXEXT is absent, because
-# _AFXEXT marks an MFC EXTENSION DLL and this is not a DLL. Msgcore.h already has the arm:
-# `#if defined(Msgcore_STATIC)` -> neither dllexport nor dllimport. Same TU list either way;
-# unlike Targetcore there is no dllmain.cpp here to exclude.
+# Msgcore_EXPORTS (there is nothing to export from an archive). Msgcore.h already has the arm:
+# `#if defined(Msgcore_STATIC)` -> neither dllexport nor dllimport. Same TU list either way.
 #
 # Not installed and not exported. The install/export set below describes the shared library a
 # consumer links at run time; adding a second archive to it would put two artifacts under one

@@ -50,15 +50,15 @@
 //  have caught politely, and that is the point: item 19 exists because those
 //  two builds disagree about what is valid.
 //
-#include <afx.h>
-#include <afxwin.h>
+#include "../test_mfc.h"
 #include "P2PmsgMgr.h"
 #include "Msgexception.h"
 #include <cstdint>
 #include <cstdio>
+#include <new>
 #include <string>
 
-CWinApp theApp;   // MFC runtime anchor, as in C4LoadTest.cpp
+TEST_MFC_APP
 
 namespace {
 
@@ -98,9 +98,8 @@ extern "C" int LLVMFuzzerTestOneInput ( const uint8_t *data, size_t size )
         // per rejected input would exhaust the heap long before a real finding.
         if ( e ) e->Cancel ( );
     }
-    catch ( CException *e ) {
-        // MFC's own throw shape, which the file layer can still raise.
-        if ( e ) e->Delete ( );
+    catch ( const std::bad_alloc& ) {
+        // Refusing an image for want of memory is an answer too.
     }
 
     return 0;

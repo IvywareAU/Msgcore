@@ -44,9 +44,15 @@ function Use-VisualStudio([string]$Platform) {
 
 # The switches a program needs to use the DLLs of one configuration.
 function Get-CompilerSwitches([string]$Configuration) {
-    $common = '/nologo', '/EHsc', '/Zc:wchar_t', '/DWIN32', '/D_CONSOLE', '/D_UNICODE', '/DUNICODE', '/D_AFXDLL'
+    $common = '/nologo', '/EHsc', '/Zc:wchar_t', '/DWIN32', '/D_CONSOLE', '/D_UNICODE', '/DUNICODE'
     if ($Configuration -eq 'Debug') { $common + '/MDd', '/D_DEBUG' } else { $common + '/MD', '/O2', '/DNDEBUG' }
 }
+
+# What to add for a program that uses MFC. tests\test_mfc.h reads the first.
+$script:MfcSwitches = '/DMSGCORE_TEST_MFC', '/D_AFXDLL'
+
+# The Windows libraries that afx.h names by itself, for programs without it.
+$script:SystemLibraries = 'user32.lib', 'ole32.lib', 'oleaut32.lib', 'advapi32.lib', 'shell32.lib'
 
 function Get-ComLibrary([string]$Configuration) {
     if ($Configuration -eq 'Debug') { 'comsuppwd.lib' } else { 'comsuppw.lib' }

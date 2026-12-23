@@ -27,7 +27,6 @@
 
 #if defined(_WIN32)
   #include <tchar.h>
-  #include <atlstr.h>     // for the MFC names that remain, until phase 5 of the MFC removal
   #include <string>       // p2p_wkey fallback
   #include <cwchar>       // p2p_wkey: wcslen
   #include <cstring>      // p2p_wkey: memcpy

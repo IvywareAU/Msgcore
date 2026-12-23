@@ -21,8 +21,7 @@
 //       : run_baseline.ps1 compares the output with class-sizes-*.txt beside
 //         this file, and fails if a class marked Msgcore_EXT or Msgcore_API in
 //         a header is missing from the list below
-#include <afx.h>
-#include <afxwin.h>
+#include "../test_mfc.h"
 
 #include "Msgcore.h"
 #include "MsgCollectors.h"

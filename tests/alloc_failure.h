@@ -27,10 +27,9 @@
 //         IsIteratorRecord
 //       : Linux: operator new of the program replaces the one the shared
 //         library uses. malloc itself is left alone
-//       : What a failed new throws is chosen with SetKind. With MFC it is a
-//         CMemoryException pointer, without MFC std::bad_alloc. Until MFC is
-//         gone both can occur in one process, since CString throws MFC's
-//         whatever operator new does
+//       : A failed new throws std::bad_alloc in the library. In an MFC program
+//         the program's own new throws a CMemoryException pointer instead, and
+//         SetKind chooses between the two
 #pragma once
 
 #include <cstdio>
@@ -194,6 +193,8 @@ SetKind ( Kind eKind )
     AfxSetNewHandler ( eKind == Kind_BadAlloc ? ThrowBadAlloc : s_pfnMfc );
     s_eKind = eKind;
 }
+#else
+static void SetKind ( Kind eKind )     { s_eKind = eKind; }
 #endif
 
 //  Where the calling thread is, with names where there are symbols
@@ -246,11 +247,7 @@ static void*
 New ( std::size_t nSize )
 {
     if ( FailNow ( ) )
-    {
-      if ( s_eKind == Kind_MfcPointer )
-        AfxThrowMemoryException ( );
       throw std::bad_alloc ( );
-    }
     void *p = std::malloc ( nSize ? nSize : 1 );
     if ( !p )
       throw std::bad_alloc ( );
@@ -344,7 +341,9 @@ Sweep ( const char *pszName, PREPARE Prepare, ACT Act, VERIFY Verify, FINISH Fin
         Arm ( n, s_bRunAll );
         try                              { bOk = Act ( ); }
         catch ( const std::exception& )  { Disarm ( ); pszBad = "a std::exception got out"; }
+#ifdef __AFX_H__
         catch ( CException *pEx )        { Disarm ( ); pEx->Delete ( ); pszBad = "a CException got out"; }
+#endif
         catch ( P2Pevent * )             { Disarm ( ); pszBad = "a P2Pevent got out"; }
         const long nFailed = Disarm ( );
 

@@ -21,7 +21,7 @@
 // Targetcore, which this repository does not contain).
 //
 // It owns the process-wide lifecycle the suites rely on:
-//   * one CWinApp (MFC requires exactly one per executable),
+//   * the CWinApp, when it is built as an MFC program (test_mfc.h),
 //   * an assert hook that turns an MFC/CRT ASSERT into a recorded test failure
 //     instead of a modal dialog that would hang a headless run.
 //
@@ -33,8 +33,7 @@
 // C4LoadTest.cpp added the same treatment. Folding them into the current case as
 // failures means a Debug run reports WHICH case reached an assertion.
 
-#include <afx.h>
-#include <afxwin.h>
+#include "test_mfc.h"
 
 #ifdef _WIN32
 #include <crtdbg.h>            // the CRT report hook is MSVC's; elsewhere ASSERT reports itself
@@ -43,9 +42,8 @@
 
 #include "TestFramework.h"
 
-// MFC requires exactly one CWinApp instance per executable. This TU is linked
-// into the runner exactly once, so the exe gets exactly one.
-CWinApp theApp;
+// This TU is linked into the runner exactly once, so the exe gets exactly one.
+TEST_MFC_APP
 
 // ---------------------------------------------------------------------------
 // Framework state

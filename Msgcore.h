@@ -35,6 +35,13 @@
 //  P2PString, which the C++ API takes and returns.
 #include "Platform/p2pstring.h"
 
+//  The list and vector cursor, spelled as in afx.h so that the two agree.
+//  Platform/p2ptypes.h has it for Linux.
+#if defined(_WIN32)
+struct __POSITION;
+typedef __POSITION* POSITION;
+#endif
+
 //
 //  P2Peer data types
 typedef unsigned char  UINT08;

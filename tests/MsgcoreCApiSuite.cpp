@@ -42,10 +42,9 @@
 
 // Ported from MscsUnitTests for the release-readiness register, item 15 (Stage E). The
 // cases are carried unchanged; only the precompiled-header include is replaced,
-// because this repository's test build has no PCH and pulls the MFC headers
-// directly, exactly as tests/C4LoadTest.cpp does.
-#include <afx.h>
-#include <afxwin.h>
+// because this repository's test build has no PCH and pulls test_mfc.h,
+// exactly as tests/C4LoadTest.cpp does.
+#include "test_mfc.h"
 
 #include "Msgcore_c.h"
 #include "Msgcore_c_cxx.h"

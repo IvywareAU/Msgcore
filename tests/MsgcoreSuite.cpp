@@ -28,9 +28,8 @@
 // cases are carried unchanged except for the two COleTime ones, which are
 // dropped rather than stubbed -- see the note at the deletion site. The
 // precompiled-header include is replaced because this repository's test build
-// has no PCH and pulls the MFC headers directly, as tests/C4LoadTest.cpp does.
-#include <afx.h>
-#include <afxwin.h>
+// has no PCH and pulls test_mfc.h, as tests/C4LoadTest.cpp does.
+#include "test_mfc.h"
 
 #include "P2Pmsg.h"
 #include "P2Pmsg_Ext.h"

@@ -17,11 +17,9 @@
 //
 //  Part of the Msgcore + Targetcore Linux port (see the Linux port plan §4.3).
 //
-//  The two libraries use MFC narrowly: CObject + DECLARE/IMPLEMENT_DYNCREATE (on
-//  P2PeerConPlc), CString, ASSERT/VERIFY/AfxCheckMemory/
-//  DEBUG_NEW. On _WIN32 real MFC is used and this shim is skipped, so both DLLs stay
-//  MFC extension DLLs (no consumer disruption). On Linux the shim supplies façades
-//  over std:: containers and assert().
+//  Neither library uses MFC. What they take from here on Linux is __super and the
+//  p2pdebug.h macros. The MFC names below are for programs that use the libraries and
+//  build on both platforms: MFC itself on Windows, this shim on Linux.
 //
 //  Phase status: Windows side = skip (real MFC). Linux side is a Phase-1 deliverable;
 //  the CObject/CRuntimeClass façades are declared here as scaffold and fleshed out
@@ -31,7 +29,7 @@
 #pragma once
 
 #if defined(_WIN32)
-  // Real MFC is in force (pulled by stdafx.h). Nothing to shim.
+  // A program that needs these names includes MFC itself.
 #else
   #include <cassert>
   #include <list>
@@ -129,8 +127,7 @@
 
   //  What a failed `new` throws in an MFC program, by pointer. There is one of
   //  them for the whole process, as in MFC, so Delete() leaves it alone.
-  //  Nothing in the libraries throws it on Linux. tests/out_of_memory.cpp does,
-  //  to show that they handle it.
+  //  Nothing in the libraries throws it or catches it.
   class CMemoryException : public CException {
   public:
       BOOL GetErrorMessage(LPTSTR buf, UINT n, PUINT /*pHelp*/ = nullptr) const override {
