@@ -134,7 +134,8 @@ configuration with the image's `atlmfc` folder hidden.
   on both platforms, where it had `CString`.
 - **MFC applications can go on using Msgcore.** Include `afx.h` before the Msgcore headers.
   `CString s = pEVT->GetMessage ( );` and passing a `P2PString` to a `const CString&` compile.
-  Assigning one to a `CString` that already exists needs `s = str.GetString ( );`.
+  Assigning one to a `CString` that already exists needs `s = str.GetString ( );`. The
+  [release notes](RELEASE_NOTES.md) for 5.0.0 list the other places that need a change.
 - **Exceptions.** A failed allocation in the library throws `std::bad_alloc`, not a
   `CMemoryException` pointer. The `catch_pCException_...` macros take both in an MFC program. An
   MFC exception that a callback lets out into the library is reported as an unknown one.
@@ -572,7 +573,7 @@ as compile-time macros — so a consumer's `MSGCORE_VERSION_*` can never disagre
 ```
 
 Releases are annotated git tags named `vMAJOR.MINOR.PATCH`, matching the header. The current
-release is **`v4.1.3`**. If you have a `Msgcore.dll` and want to know what built it, read its
+release is **`v5.0.0`**. If you have a `Msgcore.dll` and want to know what built it, read its
 `FileVersion` and check out the tag of the same number — that correspondence is verified at
 tag time against the DLL's own version resource, not assumed from the header.
 

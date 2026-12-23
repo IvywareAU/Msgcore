@@ -46,6 +46,32 @@
 //  Component version. MAJOR.MINOR.PATCH is the released identity; BUILD is
 //  reserved for a CI build counter and is 0 for a hand-built binary.
 //
+//  5.0.0.0, a MAJOR on 4.2.2; released with Targetcore 4.0.0, which needs it.
+//  The flat C API, the message image and saved files are unchanged. MAJOR for the
+//  C++ classes: their signatures, exports and sizes change, so every C++ consumer
+//  has to be rebuilt.
+//
+//  NO MFC AND NO ATL. Msgcore builds in a Visual Studio without them, and
+//  Msgcore.dll does not import mfc140u.dll. CI hides the atlmfc folder before it
+//  builds, and fails on any MFC or ATL import or header (tools/ci/mfc_report.ps1).
+//
+//  P2PString (Platform/p2pstring.h) REPLACES CString, on Windows and Linux. An MFC
+//  program converts both ways, except that assigning to a CString that exists is
+//  ambiguous: P2PString converts to CString and to LPCWSTR, and CString assigns
+//  from both. Both conversions stay, because dropping the second would break every
+//  call that passes a P2PString for an LPCWSTR. Callers write s = str.GetString ( ).
+//
+//  A FAILED new THROWS std::bad_alloc, not a CMemoryException pointer. The
+//  catch_pCException_... macros take both in an MFC program, and P2Pevent_Caught
+//  handles either without throwing again. tests/out_of_memory.cpp.
+//
+//  THE PUBLIC HEADERS BRING IN NEITHER MFC NOR DEBUG_NEW. A program that relied on
+//  either includes it itself.
+//
+//  P3PmsgBSTR::Init MEASURES ITS NAME AND VALUE ONCE. 4.2.2 did it twice.
+//
+//  BELOW IS THE 4.2.2 RATIONALE.
+//
 //  4.2.2.0, a PATCH on 4.2.1. No API, export, layout or image-format change.
 //
 //  A MESSAGE WITH 64-BIT ADDRESSING CAN BE BUILT ON WIN32. P3PmsgBSTR::Init sized
@@ -923,24 +949,24 @@
 //  toolchain-pinned and internal, so it sits outside what this number
 //  promises - but a C++ consumer pinned to 3.0.0 has to recompile, and that is
 //  written down here rather than left to be discovered at link time.
-#define MSGCORE_VERSION_MAJOR  4
-#define MSGCORE_VERSION_MINOR  2
-#define MSGCORE_VERSION_PATCH  2
+#define MSGCORE_VERSION_MAJOR  5
+#define MSGCORE_VERSION_MINOR  0
+#define MSGCORE_VERSION_PATCH  0
 #define MSGCORE_VERSION_BUILD  0
 
 //  Comma form, for the FILEVERSION / PRODUCTVERSION resource statements,
 //  which take four comma-separated words and cannot take a macro expression.
-#define MSGCORE_VERSION_COMMAS 4,2,2,0
+#define MSGCORE_VERSION_COMMAS 5,0,0,0
 
 //  String form. Kept spelled out rather than stringised from the parts above:
 //  rc.exe's preprocessor has no reliable ## / # operator support, and a
 //  VERSIONINFO string that silently expands to "MSGCORE_VERSION_MAJOR.0.0"
 //  would ship without anyone noticing.
-#define MSGCORE_VERSION_STRING "4.2.2.0"
+#define MSGCORE_VERSION_STRING "5.0.0.0"
 
 //  Packed form, for a consumer that wants to compare rather than display.
 //  0x03070000 is 3.7.0.0; the byte order is MAJOR, MINOR, PATCH, BUILD.
-#define MSGCORE_VERSION_HEX    0x04020200
+#define MSGCORE_VERSION_HEX    0x05000000
 
 //  Fixed identity strings shared by both resources.
 #define MSGCORE_COMPANY_NAME   "Ivyware Pty Ltd, Khrustal & Mann"
