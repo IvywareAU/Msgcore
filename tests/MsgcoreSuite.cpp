@@ -57,14 +57,18 @@
 #include <set>                       // Test_ContainerRegistries
 
 //  The path splitter, as every case below calls it. Its item list is a
-//  std::vector<CString> since Phase 3 of the MFC -> std substitution; the
+//  std::vector since Phase 3 of the MFC -> std substitution; the
 //  parity run against an older build (MSGCORE_TEST_OLD_PARITY) calls the
-//  CList<CString> form that build exports and copies the items across.
-static BOOL SplitRootPath(LPCWSTR lpszPath, CString& strRoot, std::vector<CString>& oItems)
+//  CList<CString> form that build exports and copies the items across, and
+//  such a build has no P2PString.
+#ifdef MSGCORE_TEST_OLD_PARITY
+typedef CString P2PString;
+#endif
+static BOOL SplitRootPath(LPCWSTR lpszPath, P2PString& strRoot, std::vector<P2PString>& oItems)
 {
 #ifdef MSGCORE_TEST_OLD_PARITY
     CList<CString> oCList;
-    for (const CString& str : oItems)
+    for (const P2PString& str : oItems)
         oCList.AddTail(str);
     const BOOL bOK = P3Pmsg_SplitRootPath(lpszPath, strRoot, oCList);
     oItems.clear();
@@ -645,7 +649,7 @@ static void Test_Curs_GotoKeyLifetime()
         P3PmsgCurs oCurs(oItem.r_Desc());
         TF_CHECK(oCurs.Goto(lpszKey));
         TF_CHECK_EQ((int)oCurs.Item(), kItems - 1);
-        TF_CHECK(CString(oCurs.r_name().c_name()).Compare(L"Item23") == 0);
+        TF_CHECK(P2PString(oCurs.r_name().c_name()).Compare(L"Item23") == 0);
     }
 
     // Goto snapshots its own key, but a scan that drives the cursor itself and
@@ -1679,8 +1683,8 @@ static void Test_RootPath()
         mgr.r_name() = L"Root";
         mgr.r_Desc() += P3PmsgField(L"Alpha");
 
-        CString        strRoot;
-        std::vector<CString> oItems;
+        P2PString        strRoot;
+        std::vector<P2PString> oItems;
 
         TF_CHECK(SplitRootPath(L".Root", strRoot, oItems));
         TF_CHECK(strRoot == L"Root");
@@ -1713,8 +1717,8 @@ static void Test_RootPath()
     //  with it.
     TF_CASE("'^' after '@' or '.' stays in the same component")
     {
-        CString        strRoot;
-        std::vector<CString> oItems;
+        P2PString        strRoot;
+        std::vector<P2PString> oItems;
 
         TF_CHECK(SplitRootPath(L".Root.Alpha@^Tag", strRoot, oItems));
         TF_CHECK((int)oItems.size() == 2);
@@ -1816,7 +1820,7 @@ static void Test_GeneratedStackPath()
         P3PmsgField oSnap = oLive.SelectObject(L"^");
         TF_CHECK(!oSnap.IsVoid());
 
-        const CString strSnap = P3Pmsg_GetPath(&oSnap);
+        const P2PString strSnap = P3Pmsg_GetPath(&oSnap);
         TF_CHECK(strSnap == L".Store.BHP^");
 
         //  And the path the library just produced comes back to the object it
@@ -1852,8 +1856,8 @@ static void Test_GeneratedStackPath()
         TF_CHECK(!oOlder.IsVoid());
         TF_CHECK(oNewer.GetP2Pos() != oOlder.GetP2Pos());
 
-        const CString strNewer = P3Pmsg_GetPath(&oNewer);
-        const CString strOlder = P3Pmsg_GetPath(&oOlder);
+        const P2PString strNewer = P3Pmsg_GetPath(&oNewer);
+        const P2PString strOlder = P3Pmsg_GetPath(&oOlder);
         TF_CHECK(strNewer == L".Store.BHP^");
         TF_CHECK(strOlder == L".Store.BHP^^");
 
@@ -1888,7 +1892,7 @@ static void Test_GeneratedStackPath()
 
         P3PmsgField oAttr = oLive.SelectObject(L"^@Currency");
         TF_CHECK(!oAttr.IsVoid());
-        const CString strAttr = P3Pmsg_GetPath(&oAttr);
+        const P2PString strAttr = P3Pmsg_GetPath(&oAttr);
         TF_CHECK(strAttr == L".Store.BHP^@Currency");
         P3PmsgObject oBackAttr = mgr.RootPath2Object(strAttr);
         TF_CHECK(!oBackAttr.IsVoid());
@@ -1897,7 +1901,7 @@ static void Test_GeneratedStackPath()
 
         P3PmsgField oKid = oLive.SelectObject(L"^.Last");
         TF_CHECK(!oKid.IsVoid());
-        const CString strKid = P3Pmsg_GetPath(&oKid);
+        const P2PString strKid = P3Pmsg_GetPath(&oKid);
         TF_CHECK(strKid == L".Store.BHP^.Last");
         P3PmsgObject oBackKid = mgr.RootPath2Object(strKid);
         TF_CHECK(!oBackKid.IsVoid());
@@ -1974,7 +1978,7 @@ static void Test_AttrCollectionPath()
         P3PmsgField oLive = mgr.RootPath2Object(L".Store.BHP");
         TF_CHECK(!oLive.IsVoid());
 
-        const CString strColl = P3Pmsg_GetPath(&oLive.r_Attr());
+        const P2PString strColl = P3Pmsg_GetPath(&oLive.r_Attr());
         TF_CHECK(strColl == L".Store.BHP@");
 
         //  And an attribute in it still spells itself the way it always did,
@@ -2007,8 +2011,8 @@ static void Test_AttrCollectionPath()
 
         //  P3Pmsg_SplitRootPath used to drop a trailing '@' and hand back the
         //  components for ".Store.BHP", so the root path answered BHP.
-        CString        strRoot;
-        std::vector<CString> oItems;
+        P2PString        strRoot;
+        std::vector<P2PString> oItems;
         TF_CHECK(SplitRootPath(L".Store.BHP@", strRoot, oItems));
         TF_CHECK((int)oItems.size() == 2);
         if ((int)oItems.size() == 2)
@@ -2022,7 +2026,7 @@ static void Test_AttrCollectionPath()
             TF_CHECK(oViaRoot.GetP2Pos() != oLive.GetP2Pos());
 
         //  The path the library writes for the collection comes back to it.
-        const CString strColl = P3Pmsg_GetPath(&oLive.r_Attr());
+        const P2PString strColl = P3Pmsg_GetPath(&oLive.r_Attr());
         P3PmsgObject oBack = mgr.RootPath2Object(strColl);
         TF_CHECK(!oBack.IsVoid());
         if (!oBack.IsVoid() && !oViaObject.IsVoid())
@@ -2067,7 +2071,7 @@ static void Test_AttrCollectionPath()
         P3PmsgField oSnap = oLive.SelectObject(L"^");
         TF_CHECK(!oSnap.IsVoid());
 
-        const CString strColl = P3Pmsg_GetPath(&oSnap.r_Attr());
+        const P2PString strColl = P3Pmsg_GetPath(&oSnap.r_Attr());
         TF_CHECK(strColl == L".Store.BHP^@");
 
         P3PmsgObject oBack = mgr.RootPath2Object(strColl);
@@ -2112,7 +2116,7 @@ static void Test_DescCollectionPath()
         P3PmsgField oLive = mgr.RootPath2Object(L".Store.BHP");
         TF_CHECK(!oLive.IsVoid());
 
-        const CString strColl = P3Pmsg_GetPath(&oLive.r_Desc());
+        const P2PString strColl = P3Pmsg_GetPath(&oLive.r_Desc());
         TF_CHECK(strColl == L".Store.BHP.");
 
         //  And it resolves, which is what §12 would not emit a path without.
@@ -2121,7 +2125,7 @@ static void Test_DescCollectionPath()
         TF_CHECK(oBack.IsDesc());
 
         //  The root has one too, and its path is the shortest there is.
-        const CString strRootColl = P3Pmsg_GetPath(&mgr.r_Desc());
+        const P2PString strRootColl = P3Pmsg_GetPath(&mgr.r_Desc());
         TF_CHECK(strRootColl == L".Store.");
         TF_CHECK(mgr.RootPath2Object(strRootColl).IsDesc());
 
@@ -2154,7 +2158,7 @@ static void Test_DescCollectionPath()
         P3PmsgField oSnap = oLive.SelectObject(L"^");
         TF_CHECK(!oSnap.IsVoid());
 
-        const CString strColl = P3Pmsg_GetPath(&oSnap.r_Desc());
+        const P2PString strColl = P3Pmsg_GetPath(&oSnap.r_Desc());
         TF_CHECK(strColl == L".Store.BHP^.");
 
         P3PmsgObject oBack = mgr.RootPath2Object(strColl);
@@ -2354,7 +2358,7 @@ static void Test_P2Pos2Path()
 
         for (size_t i = 0; i < sizeof(aPos) / sizeof(aPos[0]); ++i)
         {
-            const CString strPath = mgr.P2Pos2Path(aPos[i]);
+            const P2PString strPath = mgr.P2Pos2Path(aPos[i]);
             TF_CHECK(!strPath.IsEmpty());
             if (strPath.IsEmpty())
                 continue;
@@ -2472,7 +2476,7 @@ static void Test_BareDotCommutes()
 
         for (size_t i = 0; i < sizeof(aSuffix) / sizeof(aSuffix[0]); ++i)
         {
-            const CString strPath = CString(L".Store.BHP") + aSuffix[i];
+            const P2PString strPath = P2PString(L".Store.BHP") + aSuffix[i];
             P3PmsgObject oRoot = mgr.RootPath2Object(strPath);
             P3PmsgObject oSel  = P3Pmsg_SelectObject(&oFrom, aSuffix[i]);
             TF_CHECK(!oRoot.IsVoid());
@@ -2513,7 +2517,7 @@ static void Test_BareDotCommutes()
         static LPCWSTR aVoid[] = { L"..", L".@", L"@.", L"@@", L"^^", L".^." };
         for (size_t i = 0; i < sizeof(aVoid) / sizeof(aVoid[0]); ++i)
         {
-            TF_CHECK(mgr.RootPath2Object(CString(L".Store.BHP") + aVoid[i]).IsVoid());
+            TF_CHECK(mgr.RootPath2Object(P2PString(L".Store.BHP") + aVoid[i]).IsVoid());
             TF_CHECK(P3Pmsg_SelectObject(&oFrom, aVoid[i]).IsVoid());
         }
 
@@ -2598,7 +2602,7 @@ static void Test_RootedLeadingDot()
         mgr.r_name() = L"Store";
         mgr.r_Desc(P3PmsgField::AttrCMD_Create) += P3PmsgField(L"BHP");
 
-        const CString strRootPath = P3Pmsg_GetPath(&mgr);
+        const P2PString strRootPath = P3Pmsg_GetPath(&mgr);
         TF_CHECK(strRootPath == L".Store");
 
         P3PmsgObject oRoot = mgr.r_Object();
@@ -2687,7 +2691,7 @@ static void Test_FloatingIdentity()
     TF_CASE("a floating item selects to itself by its own path")
     {
         P3PmsgField  oFloat(L"Floater");
-        const CString strPath = P3Pmsg_GetPath(&oFloat);
+        const P2PString strPath = P3Pmsg_GetPath(&oFloat);
         TF_CHECK(strPath == L".Floater");
 
         P3PmsgObject oSelf = oFloat.r_Object();
@@ -3080,7 +3084,7 @@ static void Test_ConstFieldName()
 //  these cases need.
 static void GrowFloater ( P3PmsgField& oField, int nValue )
 {
-    CString sBig ( L'x', 1024 );
+    P2PString sBig ( L'x', 1024 );
     oField.r_data() = P3PmsgData((LPCWSTR)(LPCWSTR)sBig);
     oField.r_data() = P3PmsgData((int)nValue);
 }
@@ -3089,7 +3093,7 @@ static void GrowFloater ( P3PmsgField& oField, int nValue )
 //  this frame is gone.
 static P3PmsgObject HandleFromDeadFrame ( )
 {
-    CString sBig ( L'x', 1024 );
+    P2PString sBig ( L'x', 1024 );
     P3PmsgField oField ( L"DEAD", P3PmsgData((LPCWSTR)(LPCWSTR)sBig) );
     oField.r_data() = P3PmsgData((int)4242);
     return oField.r_Object();
@@ -3272,7 +3276,7 @@ static void Test_HandleOrCopy()
 //  need.
 static void GrowPastInline ( P3PmsgField& oField, int nValue )
 {
-    CString sBig(L'x', 1024);
+    P2PString sBig(L'x', 1024);
     oField.r_data() = P3PmsgData((LPCWSTR)(LPCWSTR)sBig);
     oField.r_data() = P3PmsgData((int)nValue);
 }
@@ -3779,7 +3783,7 @@ static void Test_SoleCollectionCursors()
 // A MANAGER OWNS NO SUB-OBJECT A FIELD DOES NOT. P2PmsgMgr derives from
 // P3PmsgItem, which IS P3PmsgField (P2Pmsg.h:893), and every member it declares
 // of its own (P2PmsgMgr.h:336-355) is a heap handle, a Win32 file handle, a
-// CString, a GUID, a share mode, a CRITICAL_SECTION, three window message
+// P2PString, a GUID, a share mode, a CRITICAL_SECTION, three window message
 // numbers, six callback function pointers and four callback keys. Not one of
 // them is a P3PmsgObject or holds one, and nothing in P2PmsgMgr.cpp news a
 // P3Pmsg sub-object and caches it. So the inherited P3PmsgField::HeapHolders
@@ -4055,7 +4059,7 @@ static void Test_ChainLongerThanOne()
 #ifdef Msgcore_STATIC
     TF_CASE("a value chains one link, and a second can be appended to it")
     {
-        CString sBig(L'x', 1024);
+        P2PString sBig(L'x', 1024);
         sBig.SetAt(0, L'A');
         P3PmsgData    oSrc((LPCWSTR)(LPCWSTR)sBig);
         P3PmsgObject& oObj = const_cast<P3PmsgObject&>(*oSrc.p_Object());
@@ -4079,7 +4083,7 @@ static void Test_ChainLongerThanOne()
     //  the case, so this case IS the check. §29.
     TF_CASE("every link of a long chain can be sized and contained")
     {
-        CString sBig(L'x', 1024);
+        P2PString sBig(L'x', 1024);
         P3PmsgData    oSrc((LPCWSTR)(LPCWSTR)sBig);
         P3PmsgObject& oObj = const_cast<P3PmsgObject&>(*oSrc.p_Object());
         Lengthen29(oObj);
@@ -4095,7 +4099,7 @@ static void Test_ChainLongerThanOne()
     //  its loop was written for exactly this, never having met it.
     TF_CASE("a copy of a three-link value owns every link of its own")
     {
-        CString sBig(L'x', 1024);
+        P2PString sBig(L'x', 1024);
         sBig.SetAt(0, L'A');
         P3PmsgData    oSrc((LPCWSTR)(LPCWSTR)sBig);
         P3PmsgObject& oObj = const_cast<P3PmsgObject&>(*oSrc.p_Object());
@@ -4134,7 +4138,7 @@ static void Test_ChainLongerThanOne()
     //  reused, so a tail address that stays put is proof every link came back.
     TF_CASE("and gives every link back when it goes")
     {
-        CString sBig(L'x', 1024);
+        P2PString sBig(L'x', 1024);
         P3PmsgData    oSrc((LPCWSTR)(LPCWSTR)sBig);
         P3PmsgObject& oObj = const_cast<P3PmsgObject&>(*oSrc.p_Object());
         Lengthen29(oObj);
@@ -4180,8 +4184,8 @@ static void Test_ChainLongerThanOne()
     //  NewVBLockData's collapse loop, put to three links.
     TF_CASE("a retype collapses a three-link chain back to one")
     {
-        CString sBig(L'x', 1024);
-        CString sBigger(L'y', 4096);
+        P2PString sBig(L'x', 1024);
+        P2PString sBigger(L'y', 4096);
         sBigger.SetAt(0, L'B');
 
         P3PmsgData    oSrc((LPCWSTR)(LPCWSTR)sBig);
@@ -4205,7 +4209,7 @@ static void Test_ChainLongerThanOne()
         GetTempPathW(MAX_PATH, szDir);
         swprintf_s(szPath, MAX_PATH, L"%smscs_chain29.p2p", szDir);
 
-        CString sBig(L'x', 1024);
+        P2PString sBig(L'x', 1024);
         sBig.SetAt(0, L'A');
         {
             P2PmsgMgr oMgr;
@@ -4264,7 +4268,7 @@ static void Test_ValueCopyReleasesItsPayload()
     //  nothing gives it back.
     TF_CASE("copying a grown value in a loop does not exhaust the heap")
     {
-        CString sBig(L'z', 1024);
+        P2PString sBig(L'z', 1024);
         P3PmsgData oGrown((LPCWSTR)(LPCWSTR)sBig);
 
         //  Counted rather than checked: ten thousand TF_CHECKs would say the
@@ -4283,7 +4287,7 @@ static void Test_ValueCopyReleasesItsPayload()
     //  Assignment takes the same arm and has the same duty.
     TF_CASE("assigning a grown value in a loop does not exhaust the heap")
     {
-        CString sBig(L'y', 1024);
+        P2PString sBig(L'y', 1024);
         P3PmsgData oGrown((LPCWSTR)(LPCWSTR)sBig);
 
         P3PmsgObject oTarget;
@@ -4313,7 +4317,7 @@ static void Test_ValueCopyReleasesItsPayload()
     //  the thing a release that freed too much would break.
     TF_CASE("a released copy still gave the right answer while it lived")
     {
-        CString sBig(L'w', 600);
+        P2PString sBig(L'w', 600);
         P3PmsgData oGrown((LPCWSTR)(LPCWSTR)sBig);
         bool bEveryCopyRead = true;
         for ( int i = 0; i < 100; i++ )
@@ -4373,7 +4377,7 @@ static void Test_ValueCopiesItsPayload()
     //  chained to was still the source's.
     TF_CASE("a grown value copies its payload, not the address of one")
     {
-        CString sBig(L'x', 1024);
+        P2PString sBig(L'x', 1024);
         sBig.SetAt(0, L'A');
 
         P3PmsgData   oSrc((LPCWSTR)(LPCWSTR)sBig);
@@ -4397,7 +4401,7 @@ static void Test_ValueCopiesItsPayload()
     //  Assignment is Nullify + Connect, and carries its own copy of the arm.
     TF_CASE("assignment gives the copy its own payload too")
     {
-        CString sBig(L'x', 1024);
+        P2PString sBig(L'x', 1024);
         P3PmsgData   oSrc((LPCWSTR)(LPCWSTR)sBig);
         P3PmsgObject oCopy;
         oCopy = *oSrc.p_Object();
@@ -4413,8 +4417,8 @@ static void Test_ValueCopiesItsPayload()
     //  readers walk the chain, so the copy walks it.
     TF_CASE("a value grown twice copies what it ended up with")
     {
-        CString sBig(L'x', 1024);
-        CString sBigger(L'y', 4096);
+        P2PString sBig(L'x', 1024);
+        P2PString sBigger(L'y', 4096);
         sBigger.SetAt(0, L'B');
 
         P3PmsgData oSrc((LPCWSTR)(LPCWSTR)sBig);
@@ -4435,7 +4439,7 @@ static void Test_ValueCopiesItsPayload()
     //  FREES the payload block, and the other was still chained to it.
     TF_CASE("the copy keeps its payload after the source is gone")
     {
-        CString      sBig(L'x', 1024);
+        P2PString      sBig(L'x', 1024);
         P3PmsgObject oCopy;
         VBLaddr      aCopy = 0;
         {
@@ -4469,7 +4473,7 @@ static void Test_ValueCopiesItsPayload()
     //  them must not share.
     TF_CASE("a copied value shares the heap and not the block")
     {
-        CString sBig(L'x', 1024);
+        P2PString sBig(L'x', 1024);
         P3PmsgData   oSrc((LPCWSTR)(LPCWSTR)sBig);
         P3PmsgObject oCopy(*oSrc.p_Object());
 
@@ -4509,8 +4513,8 @@ static void Test_BareAttrComponent()
     //  now ask the same question.
     TF_CASE("a bare '@' splits as a component part way along a path")
     {
-        CString        strRoot;
-        std::vector<CString> oItems;
+        P2PString        strRoot;
+        std::vector<P2PString> oItems;
 
         TF_CHECK(SplitRootPath(L".Root.Item@.Tag", strRoot, oItems));
         TF_CHECK((int)oItems.size() == 3);
@@ -4897,7 +4901,7 @@ static void Test_Event()
         TF_CHECK(pEVT != nullptr);
         if ( pEVT )
         {
-          const CString strMsg = pEVT->GetMessage();
+          const P2PString strMsg = pEVT->GetMessage();
           TF_CHECK(strMsg.Find(L"Alpha.Bravo") >= 0);   // not just "A"
           TF_CHECK(strMsg.Find(L"TheFunction") >= 0);   // narrow arg, via %hs
           TF_CHECK(strMsg.Find(L"%s")          <  0);   // nothing left unconsumed
@@ -4921,10 +4925,10 @@ static void Test_Event()
         //  GetMessage()/GetAdvice() widen once per list entry besides - so
         //  holding all four raw leaves the first read a couple of calls short of
         //  being recycled.  Copy the two that ARE ring pointers;
-        //  GetMessage()/GetAdvice() return const CString& into P2Pevent's own
+        //  GetMessage()/GetAdvice() return const P2PString& into P2Pevent's own
         //  members and are stable either way.  Byte-identical on Win32.
-        CString strModule   = pEVT->GetModule();
-        CString strGroup    = pEVT->GetGroup();
+        P2PString strModule   = pEVT->GetModule();
+        P2PString strGroup    = pEVT->GetGroup();
         LPCWSTR lpszModule  = strModule;
         LPCWSTR lpszMessage = pEVT->GetMessage();
         LPCWSTR lpszGroup   = strGroup;
@@ -6224,7 +6228,7 @@ static void Test_UntrustedBSTRioGate()
         _CrtSetReportHook2 ( _CRT_RPTHOOK_INSTALL, GateAssertCounter );
 
         bool    bRefused = false;
-        CString strWhy;
+        P2PString strWhy;
         P2PmsgHANDLE hHeap = nullptr;
         try { hHeap = P2PmsgHeap_CreateBSTRio((VBListBSTRio *)pImage, nFile); }
         catch (P2Pevent* pEVT)
@@ -6501,7 +6505,7 @@ static void Test_BSTRioValidatorContract()
         //  And the classification refusal above it is untouched.
         char    szNot[64] = { 0 };
         bool    bRefused  = false;
-        CString strWhy;
+        P2PString strWhy;
         try { P2PmsgHeap_CreateBSTRio ( (VBListBSTRio *)szNot ); }
         catch (P2Pevent* pEVT)
         {
@@ -7855,7 +7859,7 @@ bool NfRuns ( Fn fn )
     {
         if ( pEVT )
         {
-            const CString strMsg = pEVT->GetMessage();
+            const P2PString strMsg = pEVT->GetMessage();
             printf ( "      threw: %ls\n", (LPCWSTR)strMsg );
             pEVT->Cancel(false);
         }
@@ -8153,8 +8157,8 @@ static void Test_SplitRootPathScriptExtension()
 #ifndef MSGCORE_TEST_OLD_PARITY
     TF_CASE("a script extension with nothing before it is its own component")
     {
-        CString        strRoot;
-        std::vector<CString> oItems;
+        P2PString        strRoot;
+        std::vector<P2PString> oItems;
         TF_CHECK(SplitRootPath(L".Root.pya", strRoot, oItems));
         TF_CHECK(strRoot == L"Root");
         TF_CHECK((int)oItems.size() == 1);
@@ -8164,8 +8168,8 @@ static void Test_SplitRootPathScriptExtension()
 #endif
     TF_CASE("a script extension after a name is glued onto it")
     {
-        CString        strRoot;
-        std::vector<CString> oItems;
+        P2PString        strRoot;
+        std::vector<P2PString> oItems;
         TF_CHECK(SplitRootPath(L".Root.Alpha.pyw.Beta", strRoot, oItems));
         TF_CHECK((int)oItems.size() == 2);
         if ((int)oItems.size() == 2)
@@ -8176,9 +8180,9 @@ static void Test_SplitRootPathScriptExtension()
     }
     TF_CASE("a refused path leaves the caller's list as it was")
     {
-        CString        strRoot;
-        std::vector<CString> oItems;
-        oItems.push_back(CString(L"kept"));
+        P2PString        strRoot;
+        std::vector<P2PString> oItems;
+        oItems.push_back(P2PString(L"kept"));
         TF_CHECK(!SplitRootPath(L"NoLeadingDot", strRoot, oItems));
         TF_CHECK((int)oItems.size() == 1);
     }

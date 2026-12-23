@@ -161,14 +161,13 @@ int main ( )
         if ( !saved || !loaded ) {
             P2Pevent *pLast = GetP2Pevent();
             if ( pLast ) {
-                // GetModule/GetMessage return CString BY VALUE. Passing a class
-                // through varargs is undefined; it only appears to work because
-                // CStringT's sole data member is the buffer pointer. Cast to
+                // GetModule/GetMessage return a P2PString. Passing a class
+                // through varargs is undefined. Cast to
                 // LPCWSTR so the temporaries convert explicitly - and so they
                 // outlive the call, which a bare cast of the return value does
                 // (the temporary lives to the end of the full expression).
-                CString strModule = pLast->GetModule();
-                CString strMsg    = pLast->GetMessage();
+                P2PString strModule = pLast->GetModule();
+                P2PString strMsg    = pLast->GetMessage();
                 printf ( "     error: module='%ls'  msg='%ls'\n",
                          (LPCWSTR)strModule, (LPCWSTR)strMsg );
             }
@@ -482,7 +481,7 @@ int main ( )
             }
         } catch ( P2Pevent *e ) {
             refused = true;
-            CString strMsg = e->GetMessage();
+            P2PString strMsg = e->GetMessage();
             printf ( "[12] M6 Addr16 churn : refused at %u bytes -> '%ls'\n",
                      nReached, (LPCWSTR)strMsg );
             e->Cancel();
@@ -525,7 +524,7 @@ int main ( )
     {
         bool    refused = false;
         bool    byWidth = false;
-        CString strMsg;
+        P2PString strMsg;
         try {
             P2PmsgMgr mgr ( 0 /*VBLock_Addr08*/, 2024, 0 );
             mgr.r_name() = L"Addr08Root";
@@ -632,7 +631,7 @@ int main ( )
 
         bool     rejected = false;
         bool     byWidth  = false;
-        CString  strMsg;
+        P2PString  strMsg;
         SetP2Pevent ( 0 );          // clear the thread's last event first
         try {
             P2PmsgMgr mgr;
@@ -714,7 +713,7 @@ int main ( )
 
         bool    rejected = false;
         bool    byWalk   = false;
-        CString strMsg;
+        P2PString strMsg;
         SetP2Pevent ( 0 );          // clear the thread's last event first
         try {
             P2PmsgMgr mgr;
