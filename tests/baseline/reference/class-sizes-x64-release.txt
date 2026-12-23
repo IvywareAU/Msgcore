@@ -3,13 +3,13 @@ MsgStck 48
 P2PmsgCheckMemory 1
 P2PmsgCheckPtrs 16
 P2PmsgHeap_UntrustedGate 1
-P2PmsgMgr 384
+P2PmsgMgr 408
 P2PmsgRecurs 792
 P2PsafeCS 8
 P2PsafeGlobal 16
 P2PsafeHANDLE 8
 P2PsafeHGLOBAL 8
-P2Pevent 224
+P2Pevent 272
 P3PmsgAttr 88
 P3PmsgBSTR 224
 P3PmsgCurs 768

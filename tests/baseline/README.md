@@ -31,6 +31,9 @@ compares the stores and `log-wide.txt`, and `msgcore_out_of_memory` makes every 
 
 ## Record it again
 
+The class sizes and C++ exports here are those of `P2PString`, which replaced `CString` for 5.0.0.
+Everything else is still what 4.2.1 wrote.
+
 Only for a change that is meant, such as a class that changes size in a major version. Add `-Record`,
 or take the files from the CI run: its log prints each one that differs, and its `baseline-*` artifact
 holds them all. Read the difference before committing it. A store that no longer matches is a change of
