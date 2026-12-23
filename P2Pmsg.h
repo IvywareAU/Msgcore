@@ -36,7 +36,7 @@
 
 /////////////////////////////////////////////////
 //  P2PCheckMemory diagnostic
-//  NOTES: Performs AfxCheckMemory() upon creation and destruction
+//  NOTES: Performs _CrtCheckMemory() upon creation and destruction
 //       : Designed to just sit on the stack
 
 class Msgcore_EXT P2PmsgCheckMemory
@@ -45,20 +45,20 @@ class Msgcore_EXT P2PmsgCheckMemory
       P2PmsgCheckMemory () noexcept
       {
 #ifdef _DEBUG
-        try { ASSERT(AfxCheckMemory()); } catch (...) {};
+        try { ASSERT(_CrtCheckMemory()); } catch (...) {};
 #endif     
       }
      ~P2PmsgCheckMemory ( )
       {
 #ifdef _DEBUG
-       try { ASSERT(AfxCheckMemory()); } catch (...) {};
+       try { ASSERT(_CrtCheckMemory()); } catch (...) {};
 #endif     
       }
     void
       Check ( )
       {
 #ifdef _DEBUG
-       try { ASSERT(AfxCheckMemory()); } catch (...) {};
+       try { ASSERT(_CrtCheckMemory()); } catch (...) {};
 #endif     
       }
 };
