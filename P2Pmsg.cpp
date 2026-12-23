@@ -6933,15 +6933,21 @@ P2PmsgData_SizeofReadable ( const P3PmsgData& oData, VBLsize nSizeofDeclared )
 //         needed. P3PmsgBSTR's constructor threw, or asserted in Debug.
 //       : THE LARGER OF THE TWO, not the heap's own size. On x64 the native size
 //         is never the smaller one, so what a stack value builds is unchanged.
+//       : So a source with 64-bit addresses, the widest, is asked once. Asking
+//         it both ways was a tenth of the time a new message takes.
 VBLsize
 P2PmsgData_SizeofOnHeap ( UCHAR uVBLock, const P3PmsgData& oData )
 {
+    if ( oData.p_Object()->m_uVBLock == VBLock_Addr64 )
+      return oData.P3PmsgData::Sizeof();
     const VBLsize nSizeof = VBLockData_Sizeof ( uVBLock, P2PmsgData_pData ( oData ) );
     return max ( nSizeof, oData.P3PmsgData::Sizeof() );
 }
 VBLsize
 P2PmsgName_SizeofOnHeap ( UCHAR uVBLock, const P3PmsgField& oField )
 {
+    if ( oField.r_Object().m_uVBLock == VBLock_Addr64 )
+      return oField.P3PmsgName::Sizeof();
     const VBLsize nSizeof = P2PmsgName_SizeofLaidOut ( uVBLock, P2PmsgObject_pName ( oField.r_Object(), TRUE ) );
     return max ( nSizeof, oField.P3PmsgName::Sizeof() );
 }
