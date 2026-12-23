@@ -16,9 +16,12 @@
 # =============================================================================
 # nuget -- build Ivyware.Msgcore from a release tag and publish it to nuget.org.
 #
-# Started by hand only. It publishes with Trusted Publishing, so nuget.org needs a
-# policy for owner IvywareAU, repository Msgcore, workflow nuget.yml, and this
-# repository needs the secret NUGET_USER (a nuget.org user name, not an email).
+# Started by hand only. Without "publish" it builds and tests the package and keeps it
+# as an artifact, and the tag may be a branch: that is how to check a release before
+# it is tagged. With "publish" it goes to nuget.org, from a tag only, with Trusted
+# Publishing: nuget.org needs a policy for owner IvywareAU, repository Msgcore,
+# workflow nuget.yml, and this repository needs the secret NUGET_USER (a nuget.org
+# user name, not an email).
 #
 # Publish Msgcore before the Targetcore package that pins it. A published version
 # can be unlisted but never deleted or replaced.
@@ -29,20 +32,25 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Source tag, e.g. v4.2.2
+        description: Source tag, e.g. v5.0.0. A branch or SHA will do when not publishing
         required: true
         type: string
       version:
-        description: Package version, e.g. 4.2.2 or 4.2.2-preview.1
+        description: Package version, e.g. 5.0.0 or 5.0.0-preview.1
         required: true
         type: string
+      publish:
+        description: Publish to nuget.org. A published version can never be deleted
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
 
 jobs:
   publish:
-    name: Build, test and publish
+    name: Build and test${{ inputs.publish && ', then publish' || '' }}
     runs-on: windows-2025-vs2026
     timeout-minutes: 60
     permissions:
@@ -58,7 +66,7 @@ jobs:
       - name: Check the version against the tag
         run: |
           if ($env:VERSION -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "'$env:VERSION' is not a package version" }
-          if ($env:TAG -ne "v$(($env:VERSION -split '-')[0])") { throw "tag $env:TAG does not match version $env:VERSION" }
+          if ('${{ inputs.publish }}' -eq 'true' -and $env:TAG -ne "v$(($env:VERSION -split '-')[0])") { throw "tag $env:TAG does not match version $env:VERSION" }
 
       # The package scripts come from the branch the workflow was started on; the
       # source comes from the tag. They sit side by side: a clone nested inside
@@ -70,7 +78,7 @@ jobs:
       - name: Check out the tagged source
         uses: actions/checkout@v5
         with:
-          ref: refs/tags/${{ inputs.tag }}
+          ref: ${{ inputs.publish && format('refs/tags/{0}', inputs.tag) || inputs.tag }}
           path: src
 
       - name: Build
@@ -96,14 +104,23 @@ jobs:
       - name: Install the package in a new project and run it
         run: ./pack/tools/nuget/test.ps1 -Version $env:VERSION -Feed "$env:GITHUB_WORKSPACE\feed" -Work "$env:RUNNER_TEMP\smoketest"
 
+      - name: Keep the package
+        uses: actions/upload-artifact@v7
+        with:
+          name: nuget-package
+          path: feed/Ivyware.Msgcore.*.nupkg
+          if-no-files-found: error
+
       # The key lasts one hour, so it is requested last.
       - name: NuGet login
+        if: inputs.publish
         uses: NuGet/login@v1
         id: login
         with:
           user: ${{ secrets.NUGET_USER }}
 
       - name: Push
+        if: inputs.publish
         env:
           KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: |
