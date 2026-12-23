@@ -29,6 +29,9 @@
 //  disagree with the FileVersion the shipped DLL reports.
 #include "Msgcore_version.h"
 
+//  ASSERT, VERIFY and TRACE0, where MFC has not defined them already.
+#include "Platform/p2pdebug.h"
+
 //
 //  P2Peer data types
 typedef unsigned char  UINT08;

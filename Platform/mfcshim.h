@@ -41,9 +41,9 @@
   #include <mutex>          // CMutex -> std::recursive_mutex
   #include "p2pstr.h"
 
-  //  ASSERT / VERIFY / memory macros (§4.3).
-  #define ASSERT(expr)          assert(expr)
-  #define VERIFY(expr)          ((void)(expr))
+  //  ASSERT / VERIFY / memory macros (§4.3). The first two, and TRACE0, are
+  //  p2pdebug.h's on both platforms.
+  #include "p2pdebug.h"
   #define ASSERT_VALID(p)       ((void)0)
   #define AfxCheckMemory()      (true)
   #define TRACE(...)            ((void)0)
@@ -82,8 +82,8 @@
   #define CN_COMMAND 0
   #endif
 
-  //  Neutralize the legacy `#define new DEBUG_NEW` sites (both the `#ifndef NO_DEBUG_NEW`
-  //  guarded ones and any unguarded ones) without editing every TU: defining NO_DEBUG_NEW
+  //  Neutralize any `#define new DEBUG_NEW` in a program that uses the libraries (their own
+  //  headers have none since phase 2 of the MFC removal): defining NO_DEBUG_NEW
   //  skips the guarded blocks, and defining DEBUG_NEW as `new` makes an unguarded
   //  `#define new DEBUG_NEW` expand new -> DEBUG_NEW -> new (self-limiting, harmless).
   #ifndef NO_DEBUG_NEW
