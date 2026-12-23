@@ -172,6 +172,7 @@
     #define S_OK    ((HRESULT)0L)
     #define S_FALSE ((HRESULT)1L)
     #define E_FAIL  ((HRESULT)0x80004005L)
+    #define E_OUTOFMEMORY ((HRESULT)0x8007000EL)
   #endif
   #define SUCCEEDED(hr) (((HRESULT)(hr)) >= 0)
   #define FAILED(hr)    (((HRESULT)(hr)) <  0)

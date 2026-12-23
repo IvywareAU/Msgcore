@@ -124,8 +124,24 @@
       virtual ~CException() = default;
       virtual BOOL GetErrorMessage(LPTSTR buf, UINT n, PUINT /*pHelp*/ = nullptr) const {
           if (buf && n) buf[0] = 0; return TRUE; }
-      void Delete() { delete this; }
+      virtual void Delete() { delete this; }
   };
+
+  //  What a failed `new` throws in an MFC program, by pointer. There is one of
+  //  them for the whole process, as in MFC, so Delete() leaves it alone.
+  //  Nothing in the libraries throws it on Linux. tests/out_of_memory.cpp does,
+  //  to show that they handle it.
+  class CMemoryException : public CException {
+  public:
+      BOOL GetErrorMessage(LPTSTR buf, UINT n, PUINT /*pHelp*/ = nullptr) const override {
+          if (buf && n) { std::wcsncpy(buf, L"Out of memory.", n); buf[n - 1] = 0; }
+          return TRUE; }
+      void Delete() override {}
+  };
+  inline void AfxThrowMemoryException() {
+      static CMemoryException s_oException;
+      throw &s_oException;
+  }
 
   //  MFC CTime subset. Ctor from a 64-bit epoch-seconds value (__time64_t), plus the
   //  six field getters the TIME64 formatting path calls. Uses localtime_r (POSIX).

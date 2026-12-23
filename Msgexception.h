@@ -18,6 +18,8 @@
 //
 #pragma once
 
+#include <exception>
+
 #include "Msgcore.h"
 #include "MsgCollectors.h"
 #include "P2Pmsg.h"
@@ -485,6 +487,31 @@ EVLOG->Module(__FUNCTION__)->Message(strVargsA)->Cancel(); }
 //         }
 Msgcore_EXT P2Pevent*
 P2Pevent_catch ( CException *pEx, bool bDeleteEx = true );
+Msgcore_EXT P2Pevent*
+P2Pevent_catch ( const std::exception& oEx );
+
+//
+//  What the catch macros below do with an exception that is not a P2Pevent
+//  NOTES: Making a P2Pevent allocates, so running out of memory again is most
+//         likely right here. An exception that leaves a handler ends a pump
+//         thread, or the program where the function is noexcept, so none does.
+//         Without memory for an event, Cancel writes a fixed text instead, and
+//         SetLast leaves the thread with no last event rather than an old one
+//       : The function's name is passed narrow, because T__FUNCTION__ allocates
+//         on Linux
+//       : A failed new throws a CMemoryException pointer with MFC and
+//         std::bad_alloc without. Both give "Out of memory." and E_OUTOFMEMORY
+typedef enum
+{
+    P2PeventCaught_Cancel,
+    P2PeventCaught_SetLast,
+} P2PeventCaught_e;
+Msgcore_EXT void
+P2Pevent_Caught ( P2PeventCaught_e eThen, LPCSTR lpszModule, CException *pEx ) noexcept;
+Msgcore_EXT void
+P2Pevent_Caught ( P2PeventCaught_e eThen, LPCSTR lpszModule, const std::exception& oEx ) noexcept;
+Msgcore_EXT void
+P2Pevent_Caught ( P2PeventCaught_e eThen, LPCSTR lpszModule ) noexcept;   // of unknown type
 
 #define catch_pP2Pevent_Cancel \
     catch ( P2Pevent *pEVT ) \
@@ -500,32 +527,33 @@ P2Pevent_catch ( CException *pEx, bool bDeleteEx = true );
 #define catch_ALL_Cancel \
     catch ( ... ) \
     { \
-      EVERR-> MODULE \
-           -> Message ( L"Unknown exception" ) \
-           -> Cancel(); \
+      P2Pevent_Caught ( P2PeventCaught_Cancel, __FUNCTION__ ); \
     }
 #define catch_ALL_SetLast \
     catch ( ... ) \
     { \
-      EVERR-> MODULE \
-           -> Message ( L"Unknown exception" ) \
-           -> SetLast(); \
+      P2Pevent_Caught ( P2PeventCaught_SetLast, __FUNCTION__ ); \
     }
 
+//  These two take std::exception as well, whatever their names say
 #define catch_pCException_Cancel \
     catch ( CException *pEx ) \
     { \
-      P2Pevent *pEVT = P2Pevent_catch(pEx); \
-      pEVT -> MODULE \
-           -> Cancel(); \
-    } 
+      P2Pevent_Caught ( P2PeventCaught_Cancel, __FUNCTION__, pEx ); \
+    } \
+    catch ( const std::exception& oEx ) \
+    { \
+      P2Pevent_Caught ( P2PeventCaught_Cancel, __FUNCTION__, oEx ); \
+    }
 #define catch_pCException_SetLast \
     catch ( CException *pEx ) \
     { \
-      P2Pevent *pEVT = P2Pevent_catch(pEx); \
-      pEVT -> MODULE \
-           -> SetLast(); \
+      P2Pevent_Caught ( P2PeventCaught_SetLast, __FUNCTION__, pEx ); \
     } \
+    catch ( const std::exception& oEx ) \
+    { \
+      P2Pevent_Caught ( P2PeventCaught_SetLast, __FUNCTION__, oEx ); \
+    }
 
 //
 //  P2Pevent content helpers

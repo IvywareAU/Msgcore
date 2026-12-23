@@ -285,6 +285,17 @@ if(NOT WIN32 AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
                  COMMAND msgcore_reference ${CMAKE_CURRENT_BINARY_DIR}/reference
                          ${CMAKE_CURRENT_SOURCE_DIR}/tests/baseline/reference)
         set_tests_properties(msgcore_reference PROPERTIES TIMEOUT 120)
+
+        # Load, Save and logging with every allocation made to fail in turn, throwing
+        # either exception type. run_baseline.ps1 runs the same file on Windows.
+        add_executable(msgcore_out_of_memory tests/out_of_memory.cpp)
+        target_include_directories(msgcore_out_of_memory PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+        target_compile_options(msgcore_out_of_memory PRIVATE -fpermissive
+                               "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/stdafx.h")
+        target_link_libraries(msgcore_out_of_memory PRIVATE msgcore)
+        add_test(NAME msgcore_out_of_memory
+                 COMMAND msgcore_out_of_memory ${CMAKE_CURRENT_BINARY_DIR}/out_of_memory)
+        set_tests_properties(msgcore_out_of_memory PROPERTIES TIMEOUT 300)
     endif()
 endif()
 

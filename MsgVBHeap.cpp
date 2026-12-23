@@ -3271,7 +3271,8 @@ P2PmsgHeap_CreateIOMAGE1 ( UCHAR uAddrType, VBLsize nSizeInitial, VBLsize nSizeM
 
     // Initialisation - VBListHANDLE
 ASSERT(nSizeInitial);nSizeInitial+=8;//Delete testing only
-    VBListHANDLE *pHandle = new VBListHANDLE;
+    std::unique_ptr<VBListHANDLE> upHandle ( new VBListHANDLE );   // until its heap is allocated
+    VBListHANDLE *pHandle = upHandle.get();
     ZeroMemory ( pHandle, sizeof(VBListHANDLE) );
     pHandle -> uVBListType    = P2PmsgHeap_IOMAGE;
     pHandle -> uAddrType      = uAddrType & VBLock_AddrMask;
@@ -3288,6 +3289,7 @@ ASSERT(nSizeInitial);nSizeInitial+=8;//Delete testing only
     // Initialisation - IOMAGE
     VBLsize nSizeIOmage = nSizeInitial + sizeof(VBListIOmage);
     pHandle -> u.IOMAGE.pIOmage = (VBListIOmage *)new char [nSizeIOmage+4]();   // zero slack -> byte-identical image (§4.2)
+    upHandle.release ( );
     pHandle -> u.IOMAGE.pIOMAGE = (VBHeapIOMAGE *)pHandle -> u.IOMAGE.pIOmage;
 #ifndef XCtrl_Hdr
     pHandle -> u.IOMAGE.uHiWM   = sizeof(VBListIOmage);  //was 0 @ 12/3/2011
@@ -3349,7 +3351,8 @@ P2PmsgHeap_CreateIOMAGE ( UCHAR uAddrType, VBLsize nSizeInitial, VBLsize nSizeMa
 
     // Initialisation
 ASSERT(nSizeInitial);nSizeInitial+=8;//Delete testing only
-    VBListHANDLE *pHandle = new VBListHANDLE;
+    std::unique_ptr<VBListHANDLE> upHandle ( new VBListHANDLE );   // until its heap is allocated
+    VBListHANDLE *pHandle = upHandle.get();
     ZeroMemory ( pHandle, sizeof(VBListHANDLE) );
     pHandle -> uVBListType      = P2PmsgHeap_IOMAGE;
     pHandle -> uAddrType        = uAddrType & VBLock_AddrMask;
@@ -3386,6 +3389,7 @@ ASSERT(nSizeInitial);nSizeInitial+=8;//Delete testing only
     // debug-CRT 0xCD on Windows). This is what makes the saved image byte-identical
     // cross-OS; the init/memcpy below overwrites the used bytes.
     pHandle -> u.IOMAGE.pIOMAGE = (VBHeapIOMAGE *)new char [nSizeofIOMAGE+sizeof(VBLsize)]();
+    upHandle.release ( );
     pHandle -> u.IOMAGE.uHiWM   = nSizeofIOMAGE; //10/01/2017 sizeof(VBHeapIOMAGE);  //was 0 @ 12/3/2011
     pHandle -> u.IOMAGE.aIOmage = (VBLaddr)pHandle -> u.IOMAGE.pIOMAGE;
     pHandle -> u.IOMAGE.pRoot   =      &pHandle -> u.IOMAGE.pIOMAGE -> oRoot;
@@ -3724,7 +3728,8 @@ P2PmsgHeap_CreateBSTRio ( UCHAR uAddrType, VBLsize nSizeInitial, VBLsize nSizeMa
 
     // Initialisation
 ASSERT(nSizeInitial);nSizeInitial+=8;//Delete testing only
-    VBListHANDLE *pHandle = new VBListHANDLE;
+    std::unique_ptr<VBListHANDLE> upHandle ( new VBListHANDLE );   // until its heap is allocated
+    VBListHANDLE *pHandle = upHandle.get();
     ZeroMemory ( pHandle, sizeof(VBListHANDLE) );
     pHandle -> uVBListType      = P2PmsgHeap_BSTRio;
     pHandle -> uAddrType        = uAddrType & VBLock_AddrMask;
@@ -3752,6 +3757,7 @@ ASSERT(nSizeInitial);nSizeInitial+=8;//Delete testing only
     // .p2p byte-identical cross-OS. Live entries overwrite the
     // used region during the build.
     pHandle -> u.BSTRio.pBSTRio = (VBListBSTRio *)new char [nSizeofBSTRio+sizeof(VBLsize)]();
+    upHandle.release ( );
     pHandle -> u.BSTRio.uHiWM   = sizeof(VBListBSTRio);  //was 0 @ 12/3/2011
     pHandle -> u.BSTRio.aBSTRio = (VBLaddr)pHandle -> u.BSTRio.pBSTRio;
     P2PmsgHeap_InitBSTRio ( pHandle->u.BSTRio.pBSTRio, nSizeofBSTRio, uAddrType );
@@ -5475,8 +5481,9 @@ P2PmsgHeap_AllocSYS ( P2PmsgHANDLE hVBList, VBLsize nSizeofBlock )
 
     // Simply allocate from system heap
     // NOTES: Zeroed in subsequent initialisation sequences
-    char *paVBLock = new char [nSizeofBlock];
-    aVBLock = reinterpret_cast<VBLaddr>(paVBLock);
+    // NOTES: Owned here until it is on record, which can run out of memory
+    std::unique_ptr<char[]> upVBLock ( new char [nSizeofBlock] );
+    aVBLock = reinterpret_cast<VBLaddr>(upVBLock.get());
     //memset((char*)aVBLock,0,nSizeofBlock);
 
     // Establish allocations map for this P2PmsgHeapSYS handle
@@ -5484,15 +5491,16 @@ P2PmsgHeap_AllocSYS ( P2PmsgHANDLE hVBList, VBLsize nSizeofBlock )
     if ( !pHandle->u.SYS.pAllocSet )
     {
       if ( pHandle->u.SYS.uVBLock0 == 0 )
-        return pHandle->u.SYS.uVBLock0 = aVBLock;
+        return pHandle->u.SYS.uVBLock0 = reinterpret_cast<VBLaddr>(upVBLock.release());
       else if ( pHandle->u.SYS.uVBLock1 == 0 )
-        return pHandle->u.SYS.uVBLock1 = aVBLock;
+        return pHandle->u.SYS.uVBLock1 = reinterpret_cast<VBLaddr>(upVBLock.release());
       else if ( pHandle->u.SYS.uVBLock2 == 0 )
-        return pHandle->u.SYS.uVBLock2 = aVBLock;
+        return pHandle->u.SYS.uVBLock2 = reinterpret_cast<VBLaddr>(upVBLock.release());
       else
         pHandle->u.SYS.pAllocSet = new AllocSet();
     }
     pHandle->u.SYS.pAllocSet->insert ( aVBLock );
+    upVBLock.release ( );
 
     // Tidy up, and
     return aVBLock;
