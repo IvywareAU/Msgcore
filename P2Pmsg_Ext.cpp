@@ -173,7 +173,7 @@ ASSERT(oCurs.Item()==i);
         //  and when the recycled slot is the one c_name() has just written, the
         //  comparison reads equal and the WRONG item is merged.  Win32 returns the
         //  store pointer unchanged, so this is byte-identical there.
-        CString strFieldname  = oCurs.r_item().c_name();
+        P2PString strFieldname  = oCurs.r_item().c_name();
         LPCWSTR lpszFieldname = strFieldname;
         if ( oAttr.Exists(lpszFieldname) )
           P2PmsgField_Merge ( oAttr.SelectItem(lpszFieldname), oCurs.r_item() );
@@ -214,11 +214,11 @@ P2PmsgAttr_AbsoluteMerge ( P3PmsgAttr& oAttrLHS, const P3PmsgAttr& oRHS )
       //  Delete() is the call that needs it most: it rescans oAttrLHS BY NAME,
       //  spending one ring slot per comparison, so a bare c_name() argument dies
       //  inside the very scan that is reading it.
-      CString strFieldname  = oCurs.r_item().c_name();
+      P2PString strFieldname  = oCurs.r_item().c_name();
       LPCWSTR lpszFieldname = strFieldname;
       if ( oAttrLHS.Exists(lpszFieldname) )
       {
-        CString strDelname = oCurs.r_name().c_name();
+        P2PString strDelname = oCurs.r_name().c_name();
         oAttrLHS.Delete ( strDelname );
       }
       oAttrLHS += oCurs.r_item();
@@ -549,7 +549,7 @@ ASSERT(oCurs.Item()==i);
       else if ( oCurs.IsItem() )
       {
         //  COPY - see the P3PmsgCurs widening-ring note in P2PmsgAttr_Merge above.
-        CString strFieldname  = oCurs.r_item().c_name();
+        P2PString strFieldname  = oCurs.r_item().c_name();
         LPCWSTR lpszFieldname = strFieldname;
         if ( !oAttr.Exists(lpszFieldname) )
           continue;
@@ -598,7 +598,7 @@ ASSERT(oCurs.Item()==i);
       else if ( oCurs.IsItem() )
       {
         //  COPY - see the P3PmsgCurs widening-ring note in P2PmsgAttr_Merge above.
-        CString strFieldname  = oCurs.r_item().c_name();
+        P2PString strFieldname  = oCurs.r_item().c_name();
         LPCWSTR lpszFieldname = strFieldname;
         if ( !oDesc.Exists(lpszFieldname) )
           continue;
@@ -667,9 +667,9 @@ ASSERT(oCurs.Item()==i);
     return oDesc;
 }
 
-CString bytetohex(byte item)
+P2PString bytetohex(byte item)
 {
-CString result;
+P2PString result;
 result.Format(L"%02.2x",item);
 return result.Right(2);
 }

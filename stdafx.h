@@ -12,6 +12,9 @@
 
 // TODO: Added by LJM to minimise compiler warning
 #pragma warning(disable:4251)
+//  A class object passed through "...", as in Format ( L"%s", str ). CString was one
+//  pointer and survived it. P2PString does not: write (LPCWSTR)str.
+#pragma warning(error:4840)
 #pragma warning(disable:26496)         // const expressions
 
 #include <afx.h>
@@ -56,7 +59,7 @@
 #include <AfxMt.h>                     // Multi-tasking
 #include <AfxTempl.h>                  // Templates
 #else
-#include "Platform/mfcshim.h"          // CObject/CList/CMap/CString/ASSERT on Linux
+#include "Platform/mfcshim.h"          // CObject and ASSERT on Linux
 #endif // _WIN32
 
 // TODO: reference additional headers your program requires here

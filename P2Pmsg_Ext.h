@@ -93,11 +93,11 @@ Decorate4Grid_ENUM    ( P3PmsgField& oField, UCHAR ucAttributes
 ///////////////////////////////////////////////////////////////////////
 //  P2Pmsg object helpers
 
-Msgcore_EXT CString
+Msgcore_EXT P2PString
 P3Pmsg_GetPath ( const P3PmsgField *pField );
-Msgcore_EXT CString
+Msgcore_EXT P2PString
 P3Pmsg_GetPath ( const P3PmsgAttr *pAttr );
-//Msgcore_EXT CString
+//Msgcore_EXT P2PString
 //P3Pmsg_GetParentName ( const P3PmsgNode *pNode );
 Msgcore_EXT P3PmsgObject
 P3Pmsg_FindParentWithAttr ( const P3PmsgObject& oObject, LPCWSTR lpszAttributeName );

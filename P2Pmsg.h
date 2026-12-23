@@ -922,7 +922,7 @@ class Msgcore_EXT P3PmsgField : public P3PmsgName, public P3PmsgData
         IsDescendant ( ) const;
       P2PmsgHANDLE
         GetP2PmsgHandle ( ) const;
-      CString
+      P2PString
         GetPath ( ) const;  
 
     // Attributes
@@ -1148,13 +1148,13 @@ P2PmsgAttr_SERIALISE  ( P3PmsgAttr& oAttr, BOOL bOverwrite
 ///////////////////////////////////////////////////////////////////////
 //  P2Pmsg object helpers
 
-Msgcore_EXT CString
+Msgcore_EXT P2PString
 P3Pmsg_GetRootname ( LPCWSTR lpszItemPath );
-Msgcore_EXT CString
+Msgcore_EXT P2PString
 P3Pmsg_GetPath ( const P3PmsgField *pField );
-Msgcore_EXT CString
+Msgcore_EXT P2PString
 P3Pmsg_GetPath ( const P3PmsgAttr *pAttr );
-Msgcore_EXT CString
+Msgcore_EXT P2PString
 P3Pmsg_GetPath ( const P3PmsgDesc *pDesc );
 Msgcore_EXT VBLsize
 P3Pmsg_GetStckDepth ( const P3PmsgField *pItem, VBLaddr aOwner );
@@ -1168,11 +1168,30 @@ P3Pmsg_SelectObject ( const P3PmsgObject *pObject, LPCWSTR lpszObjectPath );
 
 Msgcore_EXT BOOL
 P3Pmsg_IsPathDelimiter ( LPCWSTR lpszObjectPath );
-//  NOTES: std::vector<CString>& since the MFC -> std substitution (Phase 3);
-//         it was CList<CString>&, an ABI change to this export
 Msgcore_EXT BOOL
-P3Pmsg_SplitRootPath ( LPCWSTR lpszObjectPath, CString& strRoot
-                     , std::vector<CString>& oItems );
+P3Pmsg_SplitRootPath ( LPCWSTR lpszObjectPath, P2PString& strRoot
+                     , std::vector<P2PString>& oItems );
+#if defined(__CSTRINGT_H__)
+//  The same, for a program that keeps its names in CString
+//  NOTES: A vector of one class does not convert to a vector of the other
+//       : A refused path leaves oItems untouched, as above
+template <class Traits> inline BOOL
+P3Pmsg_SplitRootPath ( LPCWSTR lpszObjectPath, ATL::CStringT<wchar_t, Traits>& strRoot
+                     , std::vector< ATL::CStringT<wchar_t, Traits> >& oItems )
+{
+    P2PString              strName;
+    std::vector<P2PString> oNames;
+    const BOOL bResult = P3Pmsg_SplitRootPath ( lpszObjectPath, strName, oNames );
+    strRoot = strName.GetString();
+    if ( bResult )
+    {
+      oItems.clear();
+      for ( const P2PString& strItem : oNames )
+        oItems.push_back ( strItem );
+    }
+    return bResult;
+}
+#endif
 Msgcore_EXT int
 P3Pmsg_fwprintf ( FILE *fd, LPCWSTR lpszFormat, ... );
 

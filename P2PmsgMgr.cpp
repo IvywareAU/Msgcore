@@ -411,9 +411,9 @@ struct P2PmsgScrubGuard
 struct P2PmsgTempGuard
 {
     HANDLE&        m_hFile;
-    const CString& m_strTemp;
+    const P2PString& m_strTemp;
     bool           m_bReplaced = false;
-    P2PmsgTempGuard ( HANDLE& hFile, const CString& strTemp ) noexcept
+    P2PmsgTempGuard ( HANDLE& hFile, const P2PString& strTemp ) noexcept
                     : m_hFile(hFile), m_strTemp(strTemp) {}
    ~P2PmsgTempGuard ( )
     {
@@ -480,8 +480,8 @@ P2PmsgMgr::Save ( LPCWSTR lpszFilename, bool bDefragment )
       // Resolve the target file. An explicit filename always wins; otherwise
       // fall back to the remembered file (e.g. save-back after a read-only
       // Load). An atomic save needs a concrete target name to rename onto.
-      CString strTarget = ( lpszFilename && wcslen(lpszFilename) > 0 )
-                        ? CString(lpszFilename) : m_strFilename;
+      P2PString strTarget = ( lpszFilename && wcslen(lpszFilename) > 0 )
+                        ? P2PString(lpszFilename) : m_strFilename;
       if ( strTarget.IsEmpty() )
         EVERR -> MODULE
               -> Message( L"Save() has no target filename" )
@@ -523,7 +523,7 @@ P2PmsgMgr::Save ( LPCWSTR lpszFilename, bool bDefragment )
       // too while a released one lingers (P2PmsgSave_IsPassing). The
       // lock is released and its file removed (FILE_FLAG_DELETE_ON_CLOSE) when
       // shLock goes out of scope - including on any throw below.
-      CString strLock = strTarget + L".lock";
+      P2PString strLock = strTarget + L".lock";
       HANDLE  hLockRaw = INVALID_HANDLE_VALUE;
       bool    bMissing = false;
       for ( int i = 0; ; i++ )
@@ -547,7 +547,7 @@ P2PmsgMgr::Save ( LPCWSTR lpszFilename, bool bDefragment )
       // single rename. A crash before the rename leaves the existing store
       // intact; a crash after it leaves the fully-written new store. There is
       // no window in which the target is half-written.
-      CString strTemp;
+      P2PString strTemp;
       strTemp.Format ( L"%s.%lu.tmp", (LPCWSTR)strTarget, GetCurrentThreadId() );
       P2PmsgTempGuard oTemp ( hFile, strTemp );   // closes and deletes it on a throw
 
@@ -882,7 +882,7 @@ P2PmsgMgr::P2Pos2Object ( P2Pos nP2Pos, BOOL bPageIn )
       ASSERT ( oObject.IsField() ); PageDatasetIn ( nP2Pos ); }
     return oObject;
 }
-CString
+P2PString
 P2PmsgMgr::P2Pos2Path ( P2Pos pos )
 {
     //  ONE ARM PER BLOCK KIND, and the kind is read off the P3PmsgObject at
@@ -896,11 +896,11 @@ P2PmsgMgr::P2Pos2Path ( P2Pos pos )
     //  collection one -- this was the one place that could still reach none
     //  of it, so a path P3Pmsg_GetPath would build the manager would not.
     if ( pos == 0 )
-      return CString();
+      return P2PString();
 
     P3PmsgObject oObject = P2Pos2Object ( pos );
     if ( oObject.IsVoid() )
-      return CString();
+      return P2PString();
 
     //  THE COLLECTIONS ARE ASKED ABOUT FIRST, and not for tidiness. IsAttr
     //  and IsDesc read the block header, which every block has. IsField,
@@ -923,7 +923,7 @@ P2PmsgMgr::P2Pos2Path ( P2Pos pos )
       //  install the back-pointer the overloads want.
       P3PmsgObject oOwner = oObject.GetParent();
       if ( !oOwner.IsField() && !oOwner.IsList() && !oOwner.IsVect() )
-        return CString();     // Unparented collection; nothing to hang it off
+        return P2PString();     // Unparented collection; nothing to hang it off
       P3PmsgField oField = oOwner;
       return oObject.IsAttr() ? P3Pmsg_GetPath ( &oField.r_Attr() )
                               : P3Pmsg_GetPath ( &oField.r_Desc() );
@@ -955,7 +955,7 @@ P2PmsgMgr::P2Pos2Path ( P2Pos pos )
     //  P3PmsgObject says "no object", and msgcore_mgr_p2pos2path already
     //  keeps the two apart -- nullptr when the call threw, the string
     //  otherwise.
-    return CString();
+    return P2PString();
 }
 P3PmsgObject
 P2PmsgMgr::Path2Object ( LPCWSTR lpszObjectPath )
@@ -974,8 +974,8 @@ P3PmsgObject
 P2PmsgMgr::RootPath2Object ( LPCWSTR lpszObjectPath )
 {
     // Introduce locals
-    CString              strRoot;
-    std::vector<CString> oItems;
+    P2PString              strRoot;
+    std::vector<P2PString> oItems;
     //  A P3PmsgObject, not a P3PmsgItem. Every step of this walk is
     //  P3Pmsg_SelectObject, which is a free function over P3PmsgObject and has
     //  an arm for each kind there is -- an item, a list, a vector, an attribute
@@ -1016,7 +1016,7 @@ P2PmsgMgr::RootPath2Object ( LPCWSTR lpszObjectPath )
              ->Throw();
 
       // Process the full Object path
-      for ( const CString& strItem : oItems )
+      for ( const P2PString& strItem : oItems )
       {
         LPCWSTR lpszItemName = strItem;
         //  Only the DESCENDANT delimiters come off, and they have to: a path
@@ -1750,10 +1750,10 @@ P2PmsgMgr_Sort ( P2PmsgMgr& oP2PmsgMgr, P3PmsgItem& oSortItem )
     {
       ASSERT(i);
       P3PmsgItem oItemCurr = oSortCurs.r_Object();
-      CString  strNameCurr = oItemCurr.c_name();
+      P2PString  strNameCurr = oItemCurr.c_name();
       oSortCurs.Goto(i-1);
       P3PmsgItem oItemPrev = oSortCurs.r_Object();
-      CString  strNamePrev = oItemPrev.c_name();
+      P2PString  strNamePrev = oItemPrev.c_name();
       if ( strNameCurr.CompareNoCase(strNamePrev) >= 0 )
         continue;
       P2PmsgDesc_Swap ( oItemPrev, oItemCurr );

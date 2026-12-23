@@ -286,6 +286,14 @@ if(NOT WIN32 AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
                          ${CMAKE_CURRENT_SOURCE_DIR}/tests/baseline/reference)
         set_tests_properties(msgcore_reference PROPERTIES TIMEOUT 120)
 
+        # P2PString alone. On Windows run_baseline.ps1 runs the same cases against
+        # MFC's CString as well.
+        add_executable(msgcore_strings tests/string_tests.cpp)
+        target_include_directories(msgcore_strings PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+        target_link_libraries(msgcore_strings PRIVATE msgcore)
+        add_test(NAME msgcore_strings COMMAND msgcore_strings)
+        set_tests_properties(msgcore_strings PROPERTIES TIMEOUT 60)
+
         # Load, Save and logging with every allocation made to fail in turn, throwing
         # either exception type. run_baseline.ps1 runs the same file on Windows.
         add_executable(msgcore_out_of_memory tests/out_of_memory.cpp)

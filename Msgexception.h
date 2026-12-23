@@ -371,9 +371,9 @@ class Msgcore_EXT P2Pevent : public P3PmsgItem
         GetModule ( );
       BOOL
         EmptyModule ( );
-      const CString&
+      const P2PString&
         GetMessage ( );
-      const CString&
+      const P2PString&
         GetAdvice ( );
       LPCWSTR
         GetGroup ( );
@@ -390,8 +390,8 @@ class Msgcore_EXT P2Pevent : public P3PmsgItem
     private:
         bool            m_bDisplayed{false};
 
-        CString         m_csDescription;
-        CString         m_csAdvice;
+        P2PString         m_csDescription;
+        P2PString         m_csAdvice;
 };
 typedef P2PSafePtr<P2Pevent> P2PeventSP;
 
@@ -417,7 +417,7 @@ typedef P2PSafePtr<P2Pevent> P2PeventSP;
 
 //
 //  Diagnostic, DiagnosticA and TargetcorelogA were removed here (item 17).
-//  All three formatted into a CString and then passed the RESULT as a format
+//  All three formatted into a P2PString and then passed the RESULT as a format
 //  string, so any '%' in the formatted text was re-interpreted -- the same
 //  format-string sink M3 fixed in the live diagnostics. They had no call site
 //  anywhere in this repository, and TargetcorelogA was unusable in Release
@@ -432,14 +432,14 @@ typedef P2PSafePtr<P2Pevent> P2PeventSP;
 //  NOTES: Dynamic diagnostic that only presents in DEBUG mode
 #ifdef _DEBUG
 #define Diagnostic(strFormat, ...) \
-{ CString strVargs; strVargs.Format(strFormat,__VA_ARGS__); \
+{ P2PString strVargs; strVargs.Format(strFormat,__VA_ARGS__); \
 SYSTEMTIME _st_; ::GetLocalTime(&_st_); \
 WCHAR szDiagnostic[4096]; \
 int cSize = swprintf_s ( &szDiagnostic[0], ARRAYSIZE(szDiagnostic)-1 \
 ,L"[%02u-%02u-%02u] %s\n",_st_.wHour,_st_.wMinute,_st_.wSecond,(LPCWSTR)strVargs); \
 szDiagnostic[cSize]=0; \
-CString strDiagnostic = szDiagnostic; \
-fwprintf ( stdout, (LPCWSTR)CString(strDiagnostic) ); }
+P2PString strDiagnostic = szDiagnostic; \
+fwprintf ( stdout, (LPCWSTR)P2PString(strDiagnostic) ); }
 #else
 #define Diagnostic(...) ((void*)0)
 #endif
@@ -448,15 +448,15 @@ fwprintf ( stdout, (LPCWSTR)CString(strDiagnostic) ); }
 //  NOTES: Dynamic diagnostic that only presents in DEBUG mode
 #ifdef _DEBUG
 #define DiagnosticA(strFormatA, ...) \
-{ CStringA strVargsA; strVargsA.Format(strFormatA,__VA_ARGS__); \
-CString strVargs(strVargsA); \
+{ P2PStringA strVargsA; strVargsA.Format(strFormatA,__VA_ARGS__); \
+P2PString strVargs(strVargsA); \
 SYSTEMTIME _st_; ::GetLocalTime(&_st_); \
 WCHAR szDiagnostic[4096]; \
 int cSize = swprintf_s ( &szDiagnostic[0], ARRAYSIZE(szDiagnostic)-1 \
 ,L"[%02u-%02u-%02u] %s\n",_st_.wHour,_st_.wMinute,_st_.wSecond,(LPCWSTR)strVargs); \
 szDiagnostic[cSize]=0; \
-CString strDiagnostic = szDiagnostic; \
-CStringA strDiagnosticA(strDiagnostic); \
+P2PString strDiagnostic = szDiagnostic; \
+P2PStringA strDiagnosticA(strDiagnostic); \
 fprintf ( stdout, (LPCSTR)strDiagnosticA ); }
 #else
 #define DiagnosticA(...) ((void*)0)
@@ -466,8 +466,8 @@ fprintf ( stdout, (LPCSTR)strDiagnosticA ); }
 //  NOTES: Dynamic diagnostic that only presents in DEBUG mode
 #ifdef _DEBUG
 #define P2PmsgcorelogA(lpszFormatA, ...) \
-{ CString strVargsA; \
-CString strFormatA=lpszFormatA;if(strFormatA.GetLength()>0)strVargsA.Format(lpszFormatA,__VA_ARGS__); \
+{ P2PString strVargsA; \
+P2PString strFormatA=lpszFormatA;if(strFormatA.GetLength()>0)strVargsA.Format(lpszFormatA,__VA_ARGS__); \
 EVLOG->Module(__FUNCTION__)->Message(strVargsA)->Cancel(); }
 #else
 #define P2PmsgcorelogA(...) ((void*)0)

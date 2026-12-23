@@ -21,6 +21,7 @@ set(P2PPLATFORM_HEADERS
     p2pexport.h
     p2ptypes.h
     p2pstr.h
+    p2pstring.h
     mfcshim.h
     p2pdebug.h
     p2pthread.h

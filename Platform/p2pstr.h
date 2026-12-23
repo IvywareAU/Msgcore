@@ -13,30 +13,25 @@
 // implied. See the License for the specific language governing
 // permissions and limitations under the License.
 //
-//  Platform layer — strings: CString subset, TCHAR/_T, wide helpers.
+//  Platform layer — strings: TCHAR/_T, wide helpers, and P2PString (p2pstring.h).
 //
 //  Part of the Msgcore + Targetcore Linux port (see the Linux port plan §4.2).
 //
-//  Decision (§4.2): the in-memory API surface keeps wchar_t. On _WIN32 this is the
-//  real MFC/ATL CString and the real <tchar.h>. On Linux, p2pstr provides a CString
-//  *subset* over std::wstring and a TCHAR/_T mapping to wchar_t. Serialized/wire data
-//  is a SEPARATE domain pinned to 16-bit char16_t (see p2ptypes/P2PWCHAR below) and is
-//  audited in Phase 1 — do NOT use CString/wchar_t for stored layouts.
-//
-//  Phase status: Windows side complete (pass-through). Linux CString subset is a
-//  Phase-1 deliverable; this header currently declares the mapping and the intended
-//  member surface as a scaffold.
+//  Decision (§4.2): the in-memory API surface keeps wchar_t. On _WIN32 the TCHAR layer is
+//  the real <tchar.h>, and elsewhere it is mapped to wchar_t here. Serialized/wire data is
+//  a SEPARATE domain pinned to 16-bit char16_t (P2PWCHAR below) — do NOT use P2PString or
+//  wchar_t for stored layouts.
 //
 #pragma once
 #include "p2ptypes.h"
 
 #if defined(_WIN32)
   #include <tchar.h>
-  #include <atlstr.h>     // CString (shared ATL/MFC)
+  #include <atlstr.h>     // for the MFC names that remain, until phase 5 of the MFC removal
   #include <string>       // p2p_wkey fallback
   #include <cwchar>       // p2p_wkey: wcslen
   #include <cstring>      // p2p_wkey: memcpy
-  // TCHAR, _T(), LPTSTR, LPCTSTR, CString all come from the real headers.
+  // TCHAR, _T(), LPTSTR, LPCTSTR all come from the real headers.
 
   //  Serialized-data element type. On Windows wchar_t is already 16-bit, so the
   //  "pin to 16-bit" contract is a no-op here and stored layouts are unchanged.
@@ -281,38 +276,17 @@
   #define _strnicmp  strncasecmp
   #define _wcsdup    wcsdup
 
-  // -------------------------------------------------------------------------
-  //  ATL string-conversion macros (USES_CONVERSION / W2A / A2W / T2A / T2W).
-  //  Live use is confined to a couple of diagnostic sites. The wide<->narrow
-  //  helpers return a thread_local buffer (valid until the next call on the same
-  //  thread) — adequate for the "format then log" pattern that names them.
-  // -------------------------------------------------------------------------
-  #define USES_CONVERSION ((void)0)
-  inline const char* p2p_w2a(const wchar_t* w) {
-      static thread_local std::string s;
-      s.clear();
-      if (w) for (; *w; ++w) s.push_back((char)(unsigned)(*w & 0xFF));
-      return s.c_str();
-  }
-  inline const wchar_t* p2p_a2w(const char* a) {
-      static thread_local std::wstring s;
-      s.clear();
-      if (a) for (; *a; ++a) s.push_back((wchar_t)(unsigned char)*a);
-      return s.c_str();
-  }
-  #define W2A(x) p2p_w2a(x)
-  #define A2W(x) p2p_a2w(x)
-  #define T2A(x) p2p_w2a(x)
-  #define T2W(x) (x)
-  #define W2T(x) (x)
-  #define A2T(x) p2p_a2w(x)
-
   //  Msgexception.h builds a wide function-name via `_T(__FUNCTION__)`, i.e. the
   //  token paste `L##__FUNCTION__` => `L__FUNCTION__`. MSVC recognises that token;
   //  GCC does not (its __FUNCTION__ is a runtime variable, not a literal). Because a
   //  ##-pasted token is rescanned for macros, defining L__FUNCTION__ here intercepts
   //  it and yields the wide function name at runtime — no edit to the legacy header.
-  #define L__FUNCTION__ (::p2p_a2w(__func__))
+  inline const wchar_t* p2p_wfunction(const char* a) {
+      static thread_local std::wstring s;   // valid until the next call on this thread
+      s.assign(a, a + std::strlen(a));      // an identifier: ASCII
+      return s.c_str();
+  }
+  #define L__FUNCTION__ (::p2p_wfunction(__func__))
 
   //  WideCharToMultiByte (the subset the code + tests name): CP_UTF8/CP_ACP wide->narrow.
   //  cchWideChar < 0 means the source is NUL-terminated and the terminator is encoded too
@@ -388,196 +362,6 @@
       if ((int)w.size() > cchWide) { SetLastError(ERROR_INSUFFICIENT_BUFFER); return 0; }
       if (lpWide) for (size_t i = 0; i < w.size(); ++i) lpWide[i] = w[i];
       return (int)w.size();
-  }
-
-  // -------------------------------------------------------------------------
-  //  CString subset over std::wstring (the Linux port plan §4.2 — in-memory only).
-  //  Member set inventoried from the compiled TUs; anything outside it is a
-  //  deliberate compile error (§4 "subset only" rule). Serialized/wire layouts
-  //  must NOT use this type — they are pinned to P2PWCHAR (char16_t).
-  //
-  //  Mixed narrow/wide literals appear at call sites (e.g. Format(_T("..")) vs
-  //  Format("..")); narrow overloads widen char->wchar_t so both compile as they
-  //  do against ATL's CStringW.
-  // -------------------------------------------------------------------------
-  class CString {
-      std::wstring m_s;
-
-      static std::wstring widen(const char* p) {
-          std::wstring w;
-          if (p) { while (*p) w.push_back(static_cast<wchar_t>(static_cast<unsigned char>(*p++))); }
-          return w;
-      }
-
-  public:
-      CString() = default;
-      CString(const CString&) = default;
-      CString(CString&&) noexcept = default;
-      CString& operator=(const CString&) = default;
-      CString& operator=(CString&&) noexcept = default;
-
-      CString(const wchar_t* p)          : m_s(p ? p : L"") {}
-      CString(const wchar_t* p, int n)   : m_s(p ? p : L"", n < 0 ? 0 : (size_t)n) {}
-      CString(wchar_t c, int n = 1)      : m_s(n < 0 ? 0 : (size_t)n, c) {}
-      CString(const char* p)             : m_s(widen(p)) {}
-      CString(const std::wstring& s)     : m_s(s) {}
-
-      CString& operator=(const wchar_t* p) { m_s = p ? p : L""; return *this; }
-      CString& operator=(const char* p)    { m_s = widen(p);    return *this; }
-      CString& operator=(wchar_t c)        { m_s.assign(1, c);  return *this; }
-
-      int  GetLength() const  { return static_cast<int>(m_s.size()); }
-      bool IsEmpty()   const  { return m_s.empty(); }
-      void Empty()            { m_s.clear(); }
-      const wchar_t* GetString() const { return m_s.c_str(); }
-      operator const wchar_t*() const  { return m_s.c_str(); }   // LPCTSTR cast
-
-      wchar_t GetAt(int i) const   { return m_s[(size_t)i]; }
-      wchar_t operator[](int i) const { return m_s[(size_t)i]; }
-
-      CString& MakeLower() {
-          std::transform(m_s.begin(), m_s.end(), m_s.begin(),
-                         [](wchar_t c){ return (wchar_t)towlower((wint_t)c); });
-          return *this;
-      }
-      CString& MakeReverse() { std::reverse(m_s.begin(), m_s.end()); return *this; }
-      CString& MakeUpper() {
-          std::transform(m_s.begin(), m_s.end(), m_s.begin(),
-                         [](wchar_t c){ return (wchar_t)towupper((wint_t)c); });
-          return *this;
-      }
-
-      CString Right(int n) const {
-          if (n < 0) n = 0;
-          if ((size_t)n >= m_s.size()) return *this;
-          return CString(m_s.substr(m_s.size() - (size_t)n));
-      }
-      CString Left(int n) const {
-          if (n < 0) n = 0;
-          return CString(m_s.substr(0, (size_t)n));
-      }
-      CString Mid(int start, int n = -1) const {
-          if (start < 0) start = 0;
-          if ((size_t)start >= m_s.size()) return CString();
-          return CString(m_s.substr((size_t)start, n < 0 ? std::wstring::npos : (size_t)n));
-      }
-
-      //  Returns the 0-based index of the first match, or -1 (ATL semantics).
-      int Find(const wchar_t* sub) const {
-          auto p = m_s.find(sub ? sub : L"");
-          return p == std::wstring::npos ? -1 : (int)p;
-      }
-      int Find(wchar_t c) const {
-          auto p = m_s.find(c);
-          return p == std::wstring::npos ? -1 : (int)p;
-      }
-      int Find(const char* sub) const { return Find(widen(sub).c_str()); }
-
-      //  MFC Tokenize(delims, iStart): return the next token (any char in `delims`
-      //  separates), advancing iStart past the token+delimiter; skip leading delimiters;
-      //  return empty + set iStart=-1 when exhausted. Callers loop until IsEmpty().
-      CString Tokenize(const wchar_t* delims, int& iStart) const {
-          if (iStart < 0) return CString();
-          const std::wstring d = delims ? delims : L"";
-          const std::size_t n = m_s.size();
-          std::size_t i = (std::size_t)iStart;
-          while (i < n && d.find(m_s[i]) != std::wstring::npos) ++i;   // skip leading delims
-          if (i >= n) { iStart = -1; return CString(); }
-          std::size_t start = i;
-          while (i < n && d.find(m_s[i]) == std::wstring::npos) ++i;   // collect token
-          CString tok(m_s.substr(start, i - start));
-          iStart = (i < n) ? (int)(i + 1) : (int)n;                    // past the delimiter
-          return tok;
-      }
-
-      int Compare(const wchar_t* s) const       { return m_s.compare(s ? s : L""); }
-      int Compare(const char* s) const          { return Compare(widen(s).c_str()); }
-      int CompareNoCase(const wchar_t* s) const  { return wcscasecmp(m_s.c_str(), s ? s : L""); }
-      int CompareNoCase(const char* s) const     { return CompareNoCase(widen(s).c_str()); }
-
-      BSTR AllocSysString() const {
-          //  ATL AllocSysString returns an OLE-owned copy. The shim allocates a plain
-          //  wchar_t buffer (OLECHAR == wchar_t here); the BSTR-io boundary (Phase 1)
-          //  owns freeing. Length-prefix is not modelled — no live caller reads it.
-          size_t n = m_s.size();
-          auto* b = new wchar_t[n + 1];
-          wmemcpy(b, m_s.c_str(), n + 1);
-          return b;
-      }
-
-      CString& Format(const wchar_t* fmt, ...) {
-          std::wstring wf = p2p_fix_wformat(fmt);   // MSVC %s/%c -> glibc %ls/%lc
-          const wchar_t* f = wf.c_str();
-          va_list ap; va_start(ap, fmt);
-          va_list ap2; va_copy(ap2, ap);
-          int need = ::vswprintf(nullptr, 0, f, ap);   // size probe
-          if (need < 0) {                               // glibc: probe may fail -> grow
-              size_t cap = 256;
-              std::wstring buf;
-              for (;;) {
-                  buf.resize(cap);
-                  va_list apn; va_copy(apn, ap2);
-                  int w = ::vswprintf(&buf[0], cap, f, apn);
-                  va_end(apn);
-                  if (w >= 0) { buf.resize((size_t)w); m_s = buf; break; }
-                  cap *= 2;
-                  if (cap > (1u << 20)) { buf.clear(); m_s = buf; break; }
-              }
-          } else {
-              std::wstring buf((size_t)need + 1, L'\0');
-              ::vswprintf(&buf[0], buf.size(), f, ap2);
-              buf.resize((size_t)need);
-              m_s = buf;
-          }
-          va_end(ap2); va_end(ap);
-          return *this;
-      }
-
-      CString& operator+=(const CString& o)  { m_s += o.m_s; return *this; }
-      CString& operator+=(const wchar_t* p)  { if (p) m_s += p; return *this; }
-      CString& operator+=(const char* p)     { m_s += widen(p); return *this; }
-      CString& operator+=(wchar_t c)         { m_s += c; return *this; }
-
-      friend CString operator+(const CString& a, const CString& b)  { CString r(a); r += b; return r; }
-      friend CString operator+(const CString& a, const wchar_t* b)  { CString r(a); r += b; return r; }
-      friend CString operator+(const wchar_t* a, const CString& b)  { CString r(a); r += b; return r; }
-
-      bool operator==(const wchar_t* s) const { return m_s == (s ? s : L""); }
-      bool operator==(const CString& o) const { return m_s == o.m_s; }
-      bool operator!=(const wchar_t* s) const { return !(*this == s); }
-      bool operator!=(const CString& o) const { return !(*this == o); }
-  };
-
-  //  Narrow CString (ATL CStringA). Live use is `(LPCSTR)CStringA(wideStr)` to hand a
-  //  narrow buffer to fprintf. Wide->narrow truncates to the low byte (diagnostic path).
-  class CStringA {
-      std::string m_s;
-  public:
-      CStringA() = default;
-      CStringA(const char* p) : m_s(p ? p : "") {}
-      CStringA(const wchar_t* p) { if (p) for (; *p; ++p) m_s.push_back((char)(unsigned)(*p & 0xFF)); }
-      CStringA(const CString& w) { const wchar_t* p = w.GetString(); if (p) for (; *p; ++p) m_s.push_back((char)(unsigned)(*p & 0xFF)); }
-      operator const char*() const { return m_s.c_str(); }
-      const char* GetString() const { return m_s.c_str(); }
-      int  GetLength() const { return (int)m_s.size(); }
-      bool IsEmpty()   const { return m_s.empty(); }
-  };
-
-  //  Some sites qualify the string classes as ATL::CString / ATL::CStringA, and use
-  //  ATL::CA2WEX(narrow).m_szBuffer to widen a const char* to a wchar_t buffer.
-  namespace ATL {
-      using ::CString;
-      using ::CStringA;
-      class CA2WEX {
-          std::wstring m_s;
-      public:
-          const wchar_t* m_szBuffer;
-          CA2WEX(const char* psz) {
-              if (psz) for (; *psz; ++psz) m_s.push_back((wchar_t)(unsigned char)*psz);
-              m_szBuffer = m_s.c_str();
-          }
-          operator const wchar_t*() const { return m_s.c_str(); }
-      };
   }
 
 #endif // _WIN32
@@ -763,3 +547,6 @@ class p2p_wkey
     wchar_t        m_inline[INLINE_MAX];
     std::wstring   m_heap;
 };
+
+//  P2PString and P2PStringA. Last, because off Windows they use what is above.
+#include "p2pstring.h"

@@ -27,7 +27,7 @@
 
 #include "p2pexport.h"
 #include "p2ptypes.h"   // Win32 scalars + HANDLE/SOCKET model (or real headers on Win32)
-#include "p2pstr.h"     // CString subset / TCHAR
+#include "p2pstr.h"     // TCHAR, P2PString
 #include "p2pthread.h"  // threads, critical sections, events
 #include "p2pfile.h"    // sync + async file I/O
 #include "p2piocp.h"    // IOCP over io_uring  (the core)

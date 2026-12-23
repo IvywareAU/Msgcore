@@ -66,6 +66,12 @@ Build-Program "$bin\out_of_memory.exe" $switches "$repo\tests\out_of_memory.cpp"
 # No Msgcore and no MFC: ASSERT, VERIFY and TRACE0 as a program without MFC gets them.
 Build-Program "$bin\debug_macros.exe" ($switches -ne '/D_AFXDLL') "$repo\tests\debug_macros.cpp" @() $LibDir
 
+# P2PString in a program without MFC, then beside CString in one with it.
+Build-Program "$bin\string_tests.exe" ($switches -ne '/D_AFXDLL') "$repo\tests\string_tests.cpp" `
+    @('oleaut32.lib', 'user32.lib') $LibDir
+Build-Program "$bin\string_tests_mfc.exe" ($switches + '/DMSGCORE_TEST_MFC') "$repo\tests\string_tests.cpp" `
+    $libraries $LibDir
+
 $measured = @(& "$bin\class_sizes.exe")
 if ($LASTEXITCODE) { throw "class_sizes.exe failed (exit $LASTEXITCODE)" }
 Save-ClassSizes "$results\$sizes" $measured
@@ -74,6 +80,9 @@ if (-not $Record) { Compare-ClassSizes $measured "$reference\$sizes" }
 
 $folders = if ($Record) { @($results) } else { @($results, $reference) }
 Invoke-Check 'saved stores and logs' "$bin\reference_files.exe" $folders
+
+Invoke-Check 'P2PString' "$bin\string_tests.exe" @()
+Invoke-Check 'P2PString beside CString' "$bin\string_tests_mfc.exe" @()
 
 Invoke-Check 'ASSERT without MFC' "$bin\debug_macros.exe" @()
 
