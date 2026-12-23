@@ -15,6 +15,10 @@
 //  A class object passed through "...", as in Format ( L"%s", str ). CString was one
 //  pointer and survived it. P2PString does not: write (LPCWSTR)str.
 #pragma warning(error:4840)
+#ifndef _DEBUG
+//  A local that only an ASSERT reads. afx.h turned this off in Release too
+#pragma warning(disable:4189)
+#endif
 #pragma warning(disable:26496)         // const expressions
 
 //  WinSock2.h has to come before windows.h, which otherwise brings in the old

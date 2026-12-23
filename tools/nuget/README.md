@@ -10,9 +10,9 @@ Release.
 - **Visual Studio C++ projects (`.vcxproj`).** The package adds the include folder
   and import library, and copies `Msgcore.dll` and its PDB beside your program.
 - **Release builds** need the x64 Visual C++ Redistributable on the target machine,
-  because the DLL uses the shared C++ runtime and MFC (`mfc140u.dll`).
-- **Debug builds** need the debug runtime and debug MFC, so they run only where
-  Visual Studio's MFC component is installed.
+  because the DLL uses the shared C++ runtime.
+- **Debug builds** need the debug runtime, so they run only where Visual
+  Studio is installed.
 
 ## Rules
 

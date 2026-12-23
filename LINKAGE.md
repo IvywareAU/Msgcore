@@ -5,7 +5,7 @@ them**. Mixing them inside one process compiles, links, runs, and then corrupts 
 
 | Shape | Configurations | Output | Macro |
 |---|---|---|---|
-| MFC extension DLL | `Debug` / `Release` × `Win32` / `x64` | `Msgcore.dll` + import lib | `Msgcore_EXPORTS` |
+| DLL | `Debug` / `Release` × `Win32` / `x64` | `Msgcore.dll` + import lib | `Msgcore_EXPORTS` |
 | Static archive | `DebugLib` / `ReleaseLib` × `Win32` / `x64` | `Msgcore.lib` | `Msgcore_STATIC` |
 
 Both land in `out\<Platform>\<Configuration>\` and are staged to
@@ -80,16 +80,12 @@ link dies on `LNK2001`.
 
 ```
 MsWsock.lib ws2_32.lib comsuppw.lib Propsys.lib      (comsuppwd.lib in Debug)
+user32.lib ole32.lib oleaut32.lib advapi32.lib shell32.lib
 ```
 
-**4. MFC and CRT must match.** The Lib configurations keep `UseOfMfc=Dynamic` and `/MD`,
-so the archive must be absorbed by a `/MD` consumer using shared MFC. A consumer that
+**4. The CRT must match.** The Lib configurations are built `/MD`, so the archive must be
+absorbed by a `/MD` consumer. They use neither MFC nor ATL. The consumer may: one that
 includes `<afx.h>` under `/MD` also needs `/D_AFXDLL`.
-
-**5. `_AFXEXT` is not defined in the Lib configurations.** It declares an MFC *extension
-DLL*; an archive is not a module and joins no `CDynLinkLibrary` resource chain. Msgcore
-has no `DllMain` (it is commented out in `Msgcore.cpp`), and `Msgcore.rc` holds only a
-`VERSIONINFO` block and one string, so nothing is lost.
 
 ## Choosing
 
