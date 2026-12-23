@@ -1,7 +1,7 @@
 # Platform/ — the Win32→POSIX shim layer for Msgcore + Targetcore
 
 Maps the Win32 subset Msgcore + Targetcore actually use, so one source tree builds on both
-Windows (genuine IOCP / CNG / MFC) and Linux (io_uring / OpenSSL 3 / pthreads).
+Windows (genuine IOCP / CNG) and Linux (io_uring / OpenSSL 3 / pthreads).
 
 This is the **platform layer** of the Linux port plan, §4. The `§`-references throughout these
 headers cite that plan, which lives in the parent MSCS tree and is not published — read them
@@ -17,7 +17,7 @@ argument came from.
 > deliberate compile error.
 
 Every header holds that rule structurally: a `#if defined(_WIN32)` branch that includes the
-genuine SDK/ATL/MFC header and stops (`p2ptypes.h:34`, `p2psock.h:33`, `p2pexport.h:34`,
+genuine SDK header and stops (`p2ptypes.h:34`, `p2psock.h:33`, `p2pexport.h:34`,
 `mfcshim.h:33`), and an `#else` branch carrying the Linux subset.
 
 The legacy `stdafx.h` files **do** route through `platform.h` — that was the Phase-1 wiring
@@ -32,8 +32,9 @@ unchanged.
 |---|---|---|---|
 | `p2pexport.h` | `P2P_EXPORT`/`P2P_IMPORT`/`P2P_LOCAL` visibility (§4, §6.2) | `__declspec` | `visibility("default")` + `-fvisibility=hidden` |
 | `p2ptypes.h` | Win32 scalars + the tagged `P2PHandle` HANDLE/SOCKET model, with Win32 handle lifetime — closed handles are retired to a free-list and reused, never freed, so a handle closed under a thread that is still using it reads as closed instead of as freed memory (§4.1) | pass-thru | implemented |
-| `p2pstr.h` | `CString` subset over `std::wstring`, `TCHAR`/`_T`, `char16_t` wire pinning (`P2PWCHAR`), UTF-8↔UTF-16 with surrogates, `p2p_wkey` (§4.2) | pass-thru | implemented |
-| `mfcshim.h` | `CObject`/`DYNCREATE`/`CMutex` façades (no `CList`/`CMap` since the MFC -> std substitution) (§4.3) | not used — real MFC | implemented |
+| `p2pstr.h` | `TCHAR`/`_T`, `char16_t` wire pinning (`P2PWCHAR`), UTF-8↔UTF-16 with surrogates, `p2p_wkey` (§4.2) | pass-thru | implemented |
+| `p2pstring.h` | `P2PString` and `P2PStringA`, the string classes of both libraries, with conversions to and from `CString` in an MFC or ATL program | implemented | implemented; `CString` is another name for `P2PString` |
+| `mfcshim.h` | `CObject`/`DYNCREATE`/`CMutex` façades (no `CList`/`CMap` since the MFC -> std substitution) (§4.3) | empty: a program that needs these names includes MFC | implemented |
 | `p2pdebug.h` | `ASSERT`, `VERIFY` and `TRACE0`, only where MFC has not defined them; `Msgcore.h` includes it | implemented over `crtdbg.h` | implemented over `assert` |
 | `p2pthread.h` | `CreateThread`→`std::jthread`, `CRITICAL_SECTION`→`std::recursive_mutex` (Win32 CS is recursive), events→`eventfd` (§5.3, §6.1) | pass-thru | implemented |
 | `p2pfile.h` | `CreateFile`/`ReadFile`/`WriteFile`, lock-file semantics via `O_EXCL`+`flock`, `\\\.\pipe\…`→AF_UNIX, `\\.\COMx` translation, MSVC low-level CRT I/O (§5, §6.1) | pass-thru | implemented |
@@ -57,7 +58,7 @@ serial, pipe and crypto paths, not a scaffold.
 
 **The umbrella.** `platform.h` pulls types → strings → thread → file → iocp → sock → serial →
 crypto, in that order (WinSock2 before windows.h matters on Windows; `p2ptypes.h` enforces it).
-`mfcshim.h` is deliberately **not** in the umbrella: on Windows real MFC arrives via `stdafx.h`,
+`mfcshim.h` is deliberately **not** in the umbrella: neither library uses MFC on Windows,
 and on Linux only the TUs that need the MFC façades include it, keeping the "subset only"
 surface tight (§4.3).
 
@@ -65,7 +66,7 @@ surface tight (§4.3).
 directory of headers named exactly like the ones legacy code includes — `afxwin.h`, `atlstr.h`,
 `windows.h`, `WinSock2.h`, `wtypes.h`, `WinSvc.h`, `io.h`, `xstring`, … — each forwarding to the
 matching shim. That directory is on the include path **only** on Linux (Windows uses the real
-SDK/MFC), so no legacy `#include` needs editing. It is generated, not tracked (`.gitignore`).
+SDK), so no legacy `#include` needs editing. It is generated, not tracked (`.gitignore`).
 `p2psvc.h` is reachable *only* this way, through `win-compat/WinSvc.h`.
 
 **Vendoring.** This repository is vendored into the `Msgcore` repository as `Msgcore/Platform/`,

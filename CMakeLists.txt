@@ -322,7 +322,7 @@ endif()
 # included is not a shipped header, whatever the install manifest says.
 #
 # The C++ headers are deliberately NOT installed, and neither is Platform/. Every
-# one of them reaches stdafx.h, which reaches Platform/ and MFC, so installing them
+# one of them reaches stdafx.h, which reaches Platform/, so installing them
 # would publish a surface that cannot compile outside this solution. Vendoring the
 # shim layer back in does not change that: p2pplatform publishes nothing and is
 # wrapped in $<BUILD_INTERFACE:> below for exactly this reason, and the install()

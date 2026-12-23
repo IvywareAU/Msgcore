@@ -190,14 +190,14 @@ Publishing these rather than waiting to be told:
 
 ## Supported versions
 
-`v3.0.0` is tagged and is the first public release. `Msgcore_version.h` reports
-`3.0.0.0`, and the built DLLs carry it in their `VERSIONINFO` resource, so a binary can
+`v3.0.0` was the first public release. `Msgcore_version.h` has the version of this source
+tree, and the built DLLs carry it in their `VERSIONINFO` resource, so a binary can
 be traced back to the source state that produced it.
 
 | Version | Supported | Notes |
 |---|---|---|
-| 4.0.x | **Yes** — fixes land on `master` and ship in the next tag | The flat C ABI only; see the scope sections above |
-| 3.x | No — move to 4.0.x | 4.0.0 left the flat C ABI, the image format and saved files unchanged, so a C consumer takes it as it stands; a C++ consumer rebuilds |
+| 5.0.x | **Yes** — fixes land on `master` and ship in the next tag | The flat C ABI only; see the scope sections above |
+| 3.x, 4.x | No — move to 5.0.x | 4.0.0 and 5.0.0 left the flat C ABI, the image format and saved files unchanged, so a C consumer takes it as it stands; a C++ consumer rebuilds, and 5.0.0 replaced `CString` with `P2PString` |
 | < 3.0.0 | No | Development states that were never published; there is nothing to identify them by |
 
 There is one maintained line, and no long-term-support branch: a fix goes onto `master`
@@ -206,5 +206,5 @@ one maintained line, and this table changes when there is a second.
 
 **The supported surface is narrower than the shipped surface**, and that distinction is
 the one to read before depending on anything here: the flat C ABI in `Msgcore_c.h` is
-supported, and the mangled C++ export half is shipped by the MFC-extension-DLL model but
+supported, and the mangled C++ export half is shipped in the same DLL but
 is toolchain-pinned and internal.

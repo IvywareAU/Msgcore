@@ -3,6 +3,86 @@
 User-facing changes, newest first. The full rationale for every version, including the ones
 before this file existed, is kept in `Msgcore_version.h`.
 
+## 5.0.0
+
+A major release, made together with Targetcore 4.0.0. **Msgcore no longer uses MFC or ATL on
+Windows.** It builds in a Visual Studio without those components, and `Msgcore.dll` no longer needs
+`mfc140u.dll`.
+
+**If you use the C API (`Msgcore_c.h`) or the NuGet package**, nothing changes in your code. The C
+API, the message image format and saved files are the same.
+
+**If you use the C++ classes, rebuild every program against the new headers.** Class sizes and
+exported names have changed, so do not mix old and new builds. Use Targetcore 4.0.0 with this
+release: older Targetcore versions do not build against it.
+
+### `P2PString` replaces `CString`
+
+The C++ API now takes and returns `P2PString` on Windows and Linux. MFC programs can go on using
+`CString` in their own code. Include `afx.h` or `afxwin.h` before the Msgcore headers, and these work
+as before:
+
+```cpp
+CString s = pEVT->GetMessage();       // a new CString
+ShowText(pEVT->GetMessage());         // void ShowText(const CString&)
+```
+
+**Call `.GetString()` where the compiler reports an ambiguous conversion.** `P2PString` converts to
+both `CString` and `const wchar_t*`, and in these places the compiler cannot choose between them:
+
+```cpp
+// Assigning to a CString that already exists
+csWhy = pEVT->GetMessage();                                               // before
+csWhy = pEVT->GetMessage().GetString();                                   // now
+
+// Choosing between the two types
+CString s = pEVT ? pEVT->GetMessage() : CString(L"none");                 // before
+CString s = pEVT ? CString(pEVT->GetMessage().GetString()) : CString(L"none");   // now
+```
+
+`+=` on a `CString` can need the same edit. The lines marked "now" also compile with older versions of Msgcore, so you can
+change your code before you upgrade.
+
+Two more cases need a change:
+
+- **Functions that fill in a `CString&`.** Pass a `P2PString` to a Msgcore function that takes a
+  `P2PString&`. `P3Pmsg_SplitRootPath` still accepts `CString` and `std::vector<CString>`.
+  The public functions of MsgcoreUtils take `P2PString&` as well.
+- **`Format` and `printf`.** A `CString` could be passed for `%s` as it was. A `P2PString` cannot:
+  write `(LPCWSTR)str` or `str.GetString()`. Visual C++ reports this as warning C4840. Compile with
+  `/we4840` to make it an error, so that none is missed.
+
+### Other changes for C++ programs
+
+- **Includes.** The Msgcore headers no longer include MFC for you. A program that uses MFC includes
+  it itself, before them: `#include <afxwin.h>`.
+- **Libraries.** MFC's headers also told the linker which Windows libraries to use. A program without
+  MFC may have to link `user32.lib`, `ole32.lib`, `oleaut32.lib`, `advapi32.lib` and `shell32.lib`.
+  Visual Studio projects and CMake do by default.
+- **Running out of memory.** A failed allocation in the library throws `std::bad_alloc`, not a
+  `CMemoryException` pointer. The `catch_pCException_Cancel` and `catch_pCException_SetLast` macros
+  catch both in an MFC program.
+- **MFC exceptions from your callbacks.** If one reaches the library, it is reported as "Unknown
+  exception", without its own text.
+- **`DEBUG_NEW`.** The public headers no longer redefine `new`. Debug leak reports no longer name the
+  file and line of an allocation made inside the library.
+- **On Linux**, `CString` is still available as another name for `P2PString`. Narrow text converts as
+  UTF-8 and no longer loses characters. The macros `USES_CONVERSION`, `W2A`, `A2W`, `T2A`, `A2T`,
+  `T2W` and `W2T` are gone; use `P2PStringA` and `P2PString`.
+
+### Fixes
+
+- **Running out of memory no longer ends the program inside an error handler.** `Save` removes its
+  temporary file when it fails, a failed `Load` or heap creation does not leak, and
+  `P2PmsgMgr::Factory` returns null when it cannot load the file. Before, it could return a store
+  with nothing in it.
+- **Creating a message is quicker than in 4.2.2**, which measured each name and value twice.
+
+### Speed
+
+Compared with 4.2.1 on Windows, building paths takes 29 to 54% less time and lists about 10% less. A few
+very short operations, such as writing one value to an existing field, take up to 6% longer.
+
 ## 4.2.2
 
 A patch release. The flat C API, every exported class layout, the message image format and saved
