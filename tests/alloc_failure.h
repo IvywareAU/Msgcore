@@ -88,6 +88,9 @@ Disarm ( ) noexcept
 
 #ifdef _WIN32
 
+#include <dbghelp.h>
+#pragma comment ( lib, "dbghelp.lib" )
+
 namespace alloc_failure
 {
 
@@ -172,6 +175,32 @@ SetKind ( Kind eKind )
 }
 #endif
 
+//  Where the calling thread is, with names where there are symbols
+static void
+PrintStack ( )
+{
+    void *apFrame[48];
+    const USHORT nFrames = ::CaptureStackBackTrace ( 1, ARRAYSIZE(apFrame), apFrame, nullptr );
+    const HANDLE hProcess = ::GetCurrentProcess ( );
+    ::SymSetOptions ( SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS | SYMOPT_LOAD_LINES );
+    ::SymInitialize ( hProcess, nullptr, TRUE );
+    for ( USHORT i = 0; i < nFrames; i++ )
+    {
+      const DWORD64 dwAt = (DWORD64)(ULONG_PTR)apFrame[i];
+      alignas(SYMBOL_INFO) char acSymbol[sizeof(SYMBOL_INFO) + 512] = {0};
+      SYMBOL_INFO *pSymbol = (SYMBOL_INFO *)acSymbol;
+      pSymbol->SizeOfStruct = sizeof(SYMBOL_INFO);
+      pSymbol->MaxNameLen   = 512;
+      IMAGEHLP_LINE64 oLine = { sizeof(oLine) };
+      DWORD64 dwInto = 0;
+      DWORD   dwColumn = 0;
+      const bool bName = ::SymFromAddr ( hProcess, dwAt, &dwInto, pSymbol ) != FALSE;
+      const bool bLine = ::SymGetLineFromAddr64 ( hProcess, dwAt, &dwColumn, &oLine ) != FALSE;
+      printf ( "    %s %s:%lu\n", bName ? pSymbol->Name : "?", bLine ? oLine.FileName : "?"
+             , bLine ? oLine.LineNumber : 0UL );
+    }
+}
+
 //  Not counted on Windows
 static long Live ( ) noexcept { return 0; }
 
@@ -187,6 +216,7 @@ namespace alloc_failure
 static std::atomic<long> s_nLive { 0 };
 
 static bool Install ( )                { return true; }
+static void PrintStack ( )             { }          // a debugger or core file has it
 static void SetKind ( Kind eKind )     { s_eKind = eKind; }
 //  Blocks from operator new that have not been deleted
 static long Live ( ) noexcept          { return s_nLive; }
@@ -255,6 +285,7 @@ OnTerminate ( )
     Disarm ( );
     printf ( "  TERMINATED in %s, %s, allocation %ld%s\n", s_pszRun, Name ( s_eKind )
            , s_nRunFail, s_bRunAll ? " and all later" : "" );
+    PrintStack ( );
     fflush ( stdout );
     std::_Exit ( 3 );
 }
