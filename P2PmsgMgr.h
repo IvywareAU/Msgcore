@@ -232,7 +232,7 @@ class Msgcore_EXT P2PmsgMgr : public P3PmsgItem
         P2Pos2Field ( P2Pos pos );
       P3PmsgAttr
         P2Pos2Attr  ( P2Pos pos );
-      CString
+      P2PString
         P2Pos2Path  ( P2Pos pos );
       P3PmsgObject
         P2Pos2Object( P2Pos pos, BOOL bPageIn = FALSE );
@@ -344,7 +344,7 @@ class Msgcore_EXT P2PmsgMgr : public P3PmsgItem
       //         make it up.
       P2PmsgHANDLE     m_hMgr{NULL};
       HANDLE           m_hFile{INVALID_HANDLE_VALUE};
-      CString          m_strFilename;
+      P2PString          m_strFilename;
       GUID             m_oGUID;
       // Default share mode allows concurrent readers of a saved store. Save
       // holds the file open for the manager's lifetime; FILE_SHARE_READ lets

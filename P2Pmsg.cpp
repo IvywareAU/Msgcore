@@ -1430,7 +1430,7 @@ P3PmsgData::ToString ( LPCWSTR /*lpszFormat*/ )
               uDType == VBLockData_WSTR32    ||
               uDType == VBLockData_WSTR32var    )
     {
-      //CString strBSTRnn = c_wstr(); //TODO:LJM debugging
+      //P2PString strBSTRnn = c_wstr(); //TODO:LJM debugging
       return c_wstr();
       //swprintf_s ( m_szToString, P2PmsgToStrCch, L"%s", c_wstr() );
     }
@@ -1442,7 +1442,7 @@ P3PmsgData::ToString ( LPCWSTR /*lpszFormat*/ )
               uDType == VBLockData_BSTR32    ||
               uDType == VBLockData_BSTR32var    )
     {
-      CString strBSTRnn = c_str(); //TODO:LJM debugging
+      P2PString strBSTRnn = c_str(); //TODO:LJM debugging
       swprintf_s ( m_szToString, P2PmsgToStrCch, L"%s", (LPCWSTR)strBSTRnn );
     }
                                        // Entry type Blob
@@ -2377,9 +2377,8 @@ P3PmsgName::c_size ( ) const
 int
 P3PmsgName::c_strcmp ( LPCSTR lpszCompare ) const
 {
-    USES_CONVERSION;
     ASSERT(0);
-    return strcmp ( W2A(c_name()), lpszCompare );
+    return strcmp ( P2PStringA(c_name()), lpszCompare );
 }
 int
 P3PmsgName::c_wcscmp ( LPCWSTR lpszCompare ) const
@@ -2401,9 +2400,8 @@ P3PmsgName::c_wcsicmpWC ( LPCWSTR lpszCompareNocase ) const
 int
 P3PmsgName::c_stricmp ( LPCSTR lpszCompareNocase ) const
 {
-    USES_CONVERSION;
     ASSERT(0);
-    return _stricmp ( W2A(c_name()), lpszCompareNocase );
+    return _stricmp ( P2PStringA(c_name()), lpszCompareNocase );
 }
 
 //  Addressing
@@ -4776,7 +4774,7 @@ P3PmsgField::GetP2PmsgHandle ( ) const
     return OBJ__hVBList;
 }
 
-CString
+P2PString
 P3PmsgField::GetPath ( ) const
 {
     return P3Pmsg_GetPath ( this );
@@ -7724,7 +7722,7 @@ ASSERT(oCurs.Item()==i);
       if ( oCurs.IsNode() )
       {
         //  COPY - see the P3PmsgCurs widening-ring note in P2PmsgNode_Merge above.
-        CString strNodename  = oCurs.r_node().c_name();
+        P2PString strNodename  = oCurs.r_node().c_name();
         LPCWSTR lpszNodename = strNodename;
         if ( oAttr.Exists(lpszNodename) )
           P2PmsgNode_Merge ( oAttr.SelectNode(lpszNodename), oCurs.r_node() );
@@ -7744,7 +7742,7 @@ ASSERT(oCurs.Item()==i);
       else if ( oCurs.IsField() )
       {
         //  COPY - see the P3PmsgCurs widening-ring note in P2PmsgNode_Merge above.
-        CString strFieldname  = oCurs.r_field().c_name();
+        P2PString strFieldname  = oCurs.r_field().c_name();
         LPCWSTR lpszFieldname = strFieldname;
         if ( oAttr.Exists(lpszFieldname) )
           P2PmsgField_Merge ( oAttr.SelectItem(lpszFieldname), oCurs.r_field() );
@@ -7832,12 +7830,12 @@ ASSERT(oCurs.Item()==i);
 //  Parameters:  LPCWSTR lpszItemPath
 //               Item path to be parsed
 //
-//  Returns:     CString
+//  Returns:     P2PString
 //               Parsed root name
-CString
+P2PString
 P3Pmsg_GetRootname ( LPCWSTR lpszItemPath )
 {
-    CString strRootname;
+    P2PString strRootname;
     if ( *lpszItemPath != L':' && *lpszItemPath != T_DescDelim )
       return strRootname;
    lpszItemPath++;
@@ -7891,10 +7889,10 @@ P3Pmsg_GetStckDepth ( const P3PmsgField *pItem, VBLaddr aOwner )
     return 0;
 }
 
-CString
+P2PString
 P3Pmsg_GetAttrPath ( const P3PmsgField *pField, VBLaddr aParent )
 {
-    CString strPath;
+    P2PString strPath;
     VBLock *pParent = (VBLock *)pField -> r_Object().Msg2Phys ( aParent );
     //if ( ( VBLock_IsItem(pParent)                   &&
     //       VBLockItem_IsNode(VBLock_pItem(pParent))    ) ||
@@ -7930,10 +7928,10 @@ P3Pmsg_GetAttrPath ( const P3PmsgField *pField, VBLaddr aParent )
     return L"Unknown";
 }
 
-CString
+P2PString
 P3Pmsg_GetDescPath ( const P3PmsgField *pField, VBLaddr aParent )
 {
-    CString strPath;
+    P2PString strPath;
     VBLock *pParent = (VBLock *)pField -> r_Object().Msg2Phys ( aParent );
     //if ( ( VBLock_IsItem(pParent)                   &&
     //       VBLockItem_IsNode(VBLock_pItem(pParent))    ) ||
@@ -7975,13 +7973,13 @@ P3Pmsg_GetDescPath ( const P3PmsgField *pField, VBLaddr aParent )
 //  Parameters:  const P3PmsgItem *pItem
 //               Item for which path is to be evaluated
 //
-//  Returns:     CString
+//  Returns:     P2PString
 //               [Rootname:|.]item1.item2@item4.etc
 //               [:Rootname|.item0].item1.item2@item3.etc
-CString
+P2PString
 P3Pmsg_GetPath ( const P3PmsgField *pItem )
 {
-    CString strPath;
+    P2PString strPath;
     // Process root
     // NOTES: Defined by absence of parent.
     //      : May be physical root object ":Rootname", or
@@ -8077,10 +8075,10 @@ P3Pmsg_GetPath ( const P3PmsgField *pItem )
 VBLock*
 P2PmsgAttr__GetVBLockParent ( const P3PmsgAttr *pAttr );
 
-CString
+P2PString
 P3Pmsg_GetPath ( const P3PmsgAttr *pAttr )
 {
-    CString strPath;
+    P2PString strPath;
 
     // Process parent
     //  A COLLECTION'S PARENT IS AN ITEM -- the item it hangs off -- and every
@@ -8142,10 +8140,10 @@ P2PmsgDesc__GetVBLockParent ( const P3PmsgDesc *pDesc );
 //         string this returns would not have resolved -- and §12 declined to
 //         emit a path that could not come back, which is the whole reason
 //         this overload was missing rather than merely unwritten.
-CString
+P2PString
 P3Pmsg_GetPath ( const P3PmsgDesc *pDesc )
 {
-    CString strPath;
+    P2PString strPath;
 
     // Process parent
     VBLaddr aParent = P2PmsgDesc_GetVBLockParentnn ( pDesc );
@@ -8780,7 +8778,7 @@ P3Pmsg_IsPathDelimiter ( LPCWSTR lpszObjectPath )
 //  one means exactly "delimiter, no name" -- there is no other way to get here
 //  with a single character.
 static bool
-P3Pmsg__IsBareComponent ( const CString& strItemname )
+P3Pmsg__IsBareComponent ( const P2PString& strItemname )
 {
     return strItemname.GetLength() == 1 &&
            ( strItemname[0] == T_StckDelim || strItemname[0] == T_AttrDelim ||
@@ -8795,10 +8793,10 @@ P3Pmsg__IsBareComponent ( const CString& strItemname )
 //  Parameters:  LPCWSTR lpszObjectPath
 //               Full P3PmsgObject path
 //
-//               CString& strRootname
+//               P2PString& strRootname
 //               Parsed root name
 //
-//               std::vector<CString>& oItems
+//               std::vector<P2PString>& oItems
 //               Parsed list of component names
 //
 //  Returns:     BOOL
@@ -8810,8 +8808,8 @@ P3Pmsg__IsBareComponent ( const CString& strItemname )
 //       : A refused path leaves oItems untouched: the only FALSE return comes
 //         before the parse clears anything.
 Msgcore_EXT BOOL
-P3Pmsg_SplitRootPath ( LPCWSTR lpszObjectPath, CString& strRootname
-                     , std::vector<CString>& oItems )
+P3Pmsg_SplitRootPath ( LPCWSTR lpszObjectPath, P2PString& strRootname
+                     , std::vector<P2PString>& oItems )
 {
     LPCWSTR lpszWorkingPath = lpszObjectPath;
     // Parse out the root name
@@ -8823,7 +8821,7 @@ P3Pmsg_SplitRootPath ( LPCWSTR lpszObjectPath, CString& strRootname
 
     // Transition
     oItems.clear();
-    CString strItemname;
+    P2PString strItemname;
     if ( !isprint(lpszWorkingPath[0]) )
       return TRUE;
     strItemname = *lpszWorkingPath++;
@@ -8873,7 +8871,7 @@ if(strItemname.CompareNoCase(L".pya")==0||
 //  dereference in Release; vector::back() there is undefined behaviour.
 //  With nothing to glue onto, the extension stands as its own component.
 if(!oItems.empty()){
-CString strLast=oItems.back();
+P2PString strLast=oItems.back();
 oItems.pop_back();
 strLast += strItemname;
 strItemname=strLast;
@@ -8933,7 +8931,7 @@ P3Pmsg_fwprintf ( FILE *fd, LPCWSTR lpszFormat, ... )
     va_end   ( ap );
     cSize = min ( cSize, ARRAYSIZE(szDebugMsg)-1 );
     szDebugMsg[cSize] = 0;
-    CString  strDebugMsg  = szDebugMsg;
+    P2PString  strDebugMsg  = szDebugMsg;
 ASSERT(cSize<2048);
 //ASSERT(AfxCheckMemory());
 
@@ -8959,7 +8957,7 @@ ASSERT(cSize<2048);
     try { cSize = fwprintf ( fd, L"%s", (LPCWSTR)strDebugMsg ); }
     catch ( ... ) { cSize = fwprintf ( fd, L"%s", L"P3Pmsg_Print() message exception\n\r" ); }
 #else
-    try { cSize = fprintf ( fd, "%s", (LPCSTR)CStringA(strDebugMsg) ); }
+    try { cSize = fprintf ( fd, "%s", (LPCSTR)P2PStringA(strDebugMsg) ); }
     catch ( ... ) { cSize = fprintf ( fd, "%s", "P3Pmsg_Print() message exception\n\r" ); }
 #endif
     return cSize;
@@ -9111,8 +9109,8 @@ P3PmsgRefactor_Rename ( P3PmsgField& oItem, LPCWSTR lpszItemName, LPCWSTR lpszIt
     //  pointer anyway.
     //const p2p_wkey oItemName ( lpszItemName );
     //const p2p_wkey oItemNew  ( lpszItemNew  );
-    CString strItemName = lpszItemName;
-    CString strItemNew = lpszItemNew; 
+    P2PString strItemName = lpszItemName;
+    P2PString strItemNew = lpszItemNew; 
     if ( strItemName.CompareNoCase(strItemNew) == 0 )
       return;
     P3PmsgCurs oCurs(oItem);
@@ -9132,8 +9130,8 @@ P3PmsgRefactor_Rename ( P3PmsgAttr& oAttr, LPCWSTR lpszItemName, LPCWSTR lpszIte
     //  sibling, and lpszItemNew is consumed inside the loop after them.
     //const p2p_wkey oItemName ( lpszItemName );
     //const p2p_wkey oItemNew  ( lpszItemNew  );
-    CString strItemName = lpszItemName;
-    CString strItemNew  = lpszItemNew;
+    P2PString strItemName = lpszItemName;
+    P2PString strItemNew  = lpszItemNew;
     if ( strItemName.CompareNoCase(strItemNew) == 0 )
       return;
     P3PmsgCurs oCurs(oAttr);

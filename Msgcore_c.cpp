@@ -1248,7 +1248,7 @@ msgcore_mgr_p2pos2path(MsgMgrHandle hMgr, unsigned long long pos)
     if (!toMgr(hMgr)) return nullptr;
     // Owned by a thread-local so the returned pointer outlives this call but is
     // overwritten by the next call on the same thread (documented contract).
-    static thread_local CString s_strPath;
+    static thread_local P2PString s_strPath;
     try {
         s_strPath = toMgr(hMgr)->P2Pos2Path((P2Pos)pos);
     } catch (...) {

@@ -32,6 +32,9 @@
 //  ASSERT, VERIFY and TRACE0, where MFC has not defined them already.
 #include "Platform/p2pdebug.h"
 
+//  P2PString, which the C++ API takes and returns.
+#include "Platform/p2pstring.h"
+
 //
 //  P2Peer data types
 typedef unsigned char  UINT08;

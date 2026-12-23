@@ -360,7 +360,7 @@ P2Pevent::Module ( LPCSTR lpszModuleFormat, ... )
 
     // Persist and
 #ifdef _UNICODE
-    CString strModule = ATL::CA2WEX(&szModule[0]).m_szBuffer;
+    P2PString strModule = szModule;
     Module_ ( strModule );
 #else
     Module_ ( szModule );
@@ -443,7 +443,7 @@ P2Pevent::Message ( LPCSTR lpszMessageFormat, ... )
 
     // Persist and
     if ( cSize > 1 ) {
-      CString strMessage = szMessage;
+      P2PString strMessage = szMessage;
       Message_ ( strMessage );
     }
 
@@ -521,7 +521,7 @@ P2Pevent::Advice ( LPCSTR lpszAdviceFormat, ... )
 
     // Persist and
 #ifdef _UNICODE
-    CString strAdviceFormat = ATL::CA2WEX(lpszAdviceFormat).m_szBuffer;
+    P2PString strAdviceFormat = lpszAdviceFormat;
     Advice_ ( strAdviceFormat );
 #else
     Advice_ ( lpszAdviceFormat );
@@ -604,7 +604,7 @@ P2Pevent::Group ( LPCSTR lpszGroupFormat, ... )
 
     // Persist and
 #ifdef _UNICODE
-    CString strGroupFormat = ATL::CA2WEX(lpszGroupFormat).m_szBuffer;
+    P2PString strGroupFormat = lpszGroupFormat;
     Group_(strGroupFormat);
 #else
     Group_(lpszGroupFormat);
@@ -1777,10 +1777,10 @@ P2Pevent::Display ( const HWND hWnd )
     if ( s_dwP2Pevotn_MASK & (1<<eClass) )
     {
       // Some locals
-      CString csMessage;
+      P2PString csMessage;
 
       // Address component
-      CString csOrigin;
+      P2PString csOrigin;
       if ( GetService() )
         csOrigin += GetService();
       if ( P3PmsgItem::Exists(TEvent__Hub) )
@@ -1803,7 +1803,7 @@ P2Pevent::Display ( const HWND hWnd )
       }
 
       // Function component
-      CString strFunction;
+      P2PString strFunction;
       strFunction.Format(L"[%s]%s", GetService(), GetModule() );
       if ( P3PmsgItem::Exists(TEvent__Fnc) )
       {
@@ -1827,7 +1827,7 @@ P2Pevent::Display ( const HWND hWnd )
       // HRESULT component
       if ( GetHRESULT() )
       {
-        CString csHResult = GetHRESULText();
+        P2PString csHResult = GetHRESULText();
         if ( !csHResult.IsEmpty() )
           csMessage += csHResult;
         csHResult.Format (L"[HRESULT=%ld]\n", GetHRESULT() );
@@ -2276,7 +2276,7 @@ P2Pevent::GetGroup ( )
 //  Returns:     LPCWSTR
 //               Message text
 //
-const CString&
+const P2PString&
 P2Pevent::GetMessage ( )
 {
     if ( m_csDescription.IsEmpty()       &&
@@ -2299,10 +2299,10 @@ P2Pevent::GetMessage ( )
 //  Fetches P2Pevent advice
 //  NOTES: Refer Advice() for accumulating P2Pevent advice
 //
-//  Returns:     const CString&
+//  Returns:     const P2PString&
 //               Advice text
 //
-const CString&
+const P2PString&
 P2Pevent::GetAdvice ( )
 {
     if ( m_csAdvice.IsEmpty()            &&
