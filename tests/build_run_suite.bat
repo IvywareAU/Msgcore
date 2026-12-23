@@ -94,11 +94,11 @@ if not exist "%OUTDIR%" mkdir "%OUTDIR%"
 
 echo === BUILD (%MODE%) ===
 cl /nologo /EHsc /MDd /std:c++17 /Zc:wchar_t ^
-   /D_DEBUG /D_CONSOLE /D_UNICODE /DUNICODE /D_AFXDLL /D_WIN32_WINNT=0x0603 %EXTRADEF% ^
+   /D_DEBUG /D_CONSOLE /D_UNICODE /DUNICODE /D_WIN32_WINNT=0x0603 %EXTRADEF% ^
    /I"%REPO%" /Fo"%OUTDIR%\\" /Fd"%OUTDIR%\suite.pdb" ^
    "%HERE%SuiteMain.cpp" "%HERE%TestFramework.cpp" ^
    "%HERE%MsgcoreSuite.cpp" "%HERE%MsgcoreCApiSuite.cpp" ^
-   /link /LIBPATH:"%LIBDIR%" Msgcore.lib %EXTRALIB% /OUT:"%OUTDIR%\msgcore_suite.exe"
+   /link /LIBPATH:"%LIBDIR%" Msgcore.lib %EXTRALIB% user32.lib ole32.lib oleaut32.lib advapi32.lib shell32.lib /OUT:"%OUTDIR%\msgcore_suite.exe"
 if errorlevel 1 goto :fail_build
 
 if not defined NEEDDLL goto :run

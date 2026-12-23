@@ -19,16 +19,16 @@
 //      out_of_memory <empty folder to work in>
 //
 //  NOTES: Every allocation of every operation below is made to fail once: alone,
-//         and together with all that follow it. Both are done twice, with a
-//         failed new throwing MFC's CMemoryException pointer and std::bad_alloc
+//         and together with all that follow it
+//       : Built as an MFC program it also throws MFC's CMemoryException pointer
+//         at the catch macros, whose CException half is compiled into the caller
 //       : The operation then has to report failure in its usual way or succeed.
 //         It must not let an exception out, end the program, leak, or damage a
 //         store that was already on disk
 //       : Refer alloc_failure.h for how an allocation is made to fail
 //       : Exit code 0 when all of it holds, 1 when anything does not, 2 when a
 //         file could not be written, 3 when the program was terminated
-#include <afx.h>
-#include <afxwin.h>
+#include "test_mfc.h"
 
 #include "Msgexception.h"
 #include "P2PmsgMgr.h"
@@ -40,9 +40,7 @@
 #include <filesystem>
 #include <string>
 
-#ifdef _WIN32
-CWinApp theApp;
-#endif
+TEST_MFC_APP
 
 namespace fs = std::filesystem;
 using namespace alloc_failure;
@@ -254,9 +252,11 @@ ThrowOne ( Throws eThrows, P2Pevent *pEVT )
       throw pEVT;
     if ( eThrows == Throws_Other )
       throw 1;
-    if ( s_eKind == Kind_BadAlloc )
-      throw std::bad_alloc ( );
-    AfxThrowMemoryException ( );
+#ifdef __AFX_H__
+    if ( s_eKind == Kind_MfcPointer )
+      AfxThrowMemoryException ( );
+#endif
+    throw std::bad_alloc ( );
 }
 
 static void
@@ -336,17 +336,15 @@ TestMacros ( )
 ///////////////////////////////////////////////////////////////////////
 //  What a failed new throws out of the library, before relying on it
 static bool
-ThrowsKind ( Kind eKind )
+ThrowsBadAlloc ( )
 {
-    SetKind ( eKind );
     const char *pszGot = "nothing";
     Arm ( 1, true );
     try                         { P2PmsgMgr oMgr; }
-    catch ( CMemoryException * ){ pszGot = Name ( Kind_MfcPointer ); }
     catch ( std::bad_alloc& )   { pszGot = Name ( Kind_BadAlloc ); }
     catch ( ... )               { pszGot = "something else"; }
     const long nFailed = Disarm ( );
-    const bool bRight = nFailed && !strcmp ( pszGot, Name ( eKind ) );
+    const bool bRight = nFailed && !strcmp ( pszGot, Name ( Kind_BadAlloc ) );
     printf ( "  %s  a failed new in the library throws %s\n", bRight ? "ok  " : "FAIL", pszGot );
     return bRight;
 }
@@ -374,10 +372,8 @@ main ( int argc, char **argv )
       printf ( "usage: out_of_memory <empty folder to work in>\n" );
       return 2;
     }
-#ifdef _WIN32
-    if ( !AfxWinInit ( ::GetModuleHandle(NULL), NULL, ::GetCommandLine(), 0 ) )
+    if ( !TestMfcInit ( ) )
       return 2;
-#endif
     AssertsToStderr ( );
     std::set_terminate ( OnTerminate );
     s_oFolder = argv[1];
@@ -395,13 +391,15 @@ main ( int argc, char **argv )
       printf ( "  FAIL  allocations cannot be made to fail here\n" );
       return 1;
     }
-    for ( const Kind eKind : { Kind_MfcPointer, Kind_BadAlloc } )
+#ifdef __AFX_H__
+    SetKind ( Kind_MfcPointer );
+    TestMacros ( );
+#endif
+    SetKind ( Kind_BadAlloc );
+    if ( !ThrowsBadAlloc ( ) )
+      alloc_failure::s_nBad++;
+    else
     {
-      if ( !ThrowsKind ( eKind ) )
-      {
-        alloc_failure::s_nBad++;
-        continue;
-      }
       TestMacros ( );
       TestCancel ( );
       TestLoad ( "Load, a store", s_strStore, false );

@@ -53,8 +53,7 @@
 //
 //  Build/run (from this directory): build_run_c4.bat
 //
-#include <afx.h>
-#include <afxwin.h>
+#include "test_mfc.h"
 #include "P2PmsgMgr.h"
 #include "MsgVBHeap.h"
 #include "Msgexception.h"
@@ -62,7 +61,7 @@
 #include <cstring>
 #include <vector>
 
-CWinApp theApp;   // MFC runtime anchor (as in MsgcoreTests)
+TEST_MFC_APP
 
 #pragma pack(push,1)
 struct OSyncHdr { unsigned int uiSync1; unsigned int uiSync2; };   // mirrors VBListIOmage.oSync

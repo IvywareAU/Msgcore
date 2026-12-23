@@ -52,25 +52,23 @@ Copy-Item $dll $bin
 
 Use-VisualStudio $Platform
 $switches  = @(Get-CompilerSwitches $Configuration) + '/std:c++17', "/I$repo"
-$libraries = 'Msgcore.lib', (Get-ComLibrary $Configuration)
+$libraries = @('Msgcore.lib', (Get-ComLibrary $Configuration)) + $SystemLibraries
+$suite     = @('SuiteMain', 'TestFramework', 'MsgcoreSuite', 'MsgcoreCApiSuite' | ForEach-Object { "$repo\tests\$_.cpp" })
 
-Build-Program "$bin\class_sizes.exe" $switches "$PSScriptRoot\class_sizes.cpp" $libraries $LibDir
-Build-Program "$bin\reference_files.exe" $switches `
-    "$PSScriptRoot\reference_files.cpp", "$repo\tests\uicorpus\bodydump.c" $libraries $LibDir
-Build-Program "$bin\msgcore_suite.exe" $switches `
-    @('SuiteMain', 'TestFramework', 'MsgcoreSuite', 'MsgcoreCApiSuite' | ForEach-Object { "$repo\tests\$_.cpp" }) `
-    $libraries $LibDir
-
-Build-Program "$bin\out_of_memory.exe" $switches "$repo\tests\out_of_memory.cpp" $libraries $LibDir
+# Everything twice: as a program without MFC, and as an MFC application, which is
+# what MsgcoreMFC, TargetcoreMFC and Chartboard are. The headers serve both.
+foreach ($mfc in '', '_mfc') {
+    $with = if ($mfc) { $switches + $MfcSwitches } else { $switches }
+    Build-Program "$bin\class_sizes$mfc.exe" $with "$PSScriptRoot\class_sizes.cpp" $libraries $LibDir
+    Build-Program "$bin\reference_files$mfc.exe" $with `
+        "$PSScriptRoot\reference_files.cpp", "$repo\tests\uicorpus\bodydump.c" $libraries $LibDir
+    Build-Program "$bin\msgcore_suite$mfc.exe" $with $suite $libraries $LibDir
+    Build-Program "$bin\out_of_memory$mfc.exe" $with "$repo\tests\out_of_memory.cpp" $libraries $LibDir
+    Build-Program "$bin\string_tests$mfc.exe" $with "$repo\tests\string_tests.cpp" $libraries $LibDir
+}
 
 # No Msgcore and no MFC: ASSERT, VERIFY and TRACE0 as a program without MFC gets them.
-Build-Program "$bin\debug_macros.exe" ($switches -ne '/D_AFXDLL') "$repo\tests\debug_macros.cpp" @() $LibDir
-
-# P2PString in a program without MFC, then beside CString in one with it.
-Build-Program "$bin\string_tests.exe" ($switches -ne '/D_AFXDLL') "$repo\tests\string_tests.cpp" `
-    @('oleaut32.lib', 'user32.lib') $LibDir
-Build-Program "$bin\string_tests_mfc.exe" ($switches + '/DMSGCORE_TEST_MFC') "$repo\tests\string_tests.cpp" `
-    $libraries $LibDir
+Build-Program "$bin\debug_macros.exe" $switches "$repo\tests\debug_macros.cpp" @() $LibDir
 
 $measured = @(& "$bin\class_sizes.exe")
 if ($LASTEXITCODE) { throw "class_sizes.exe failed (exit $LASTEXITCODE)" }
@@ -78,18 +76,26 @@ Save-ClassSizes "$results\$sizes" $measured
 Test-ClassList $repo 'Msgcore_EXT|Msgcore_API' @($measured | ForEach-Object { ($_ -split ' ')[0] })
 if (-not $Record) { Compare-ClassSizes $measured "$reference\$sizes" }
 
+# The library has one layout, so a program with MFC has to see the same sizes.
+$withMfc = @(& "$bin\class_sizes_mfc.exe")
+if ($LASTEXITCODE) { throw "class_sizes_mfc.exe failed (exit $LASTEXITCODE)" }
+Compare-ClassSizes $withMfc "$results\$sizes"
+
 $folders = if ($Record) { @($results) } else { @($results, $reference) }
 Invoke-Check 'saved stores and logs' "$bin\reference_files.exe" $folders
-
-Invoke-Check 'P2PString' "$bin\string_tests.exe" @()
-Invoke-Check 'P2PString beside CString' "$bin\string_tests_mfc.exe" @()
-
 Invoke-Check 'ASSERT without MFC' "$bin\debug_macros.exe" @()
 
-Invoke-Check 'out of memory' "$bin\out_of_memory.exe" @("$out\out-of-memory")
+$again = "$out\results-mfc"
+New-Item -ItemType Directory -Force $again | Out-Null
+Invoke-Check 'saved stores and logs, MFC program' "$bin\reference_files_mfc.exe" @($again, $results)
 
-Push-Location $bin
-try { Invoke-Check 'unit suites' "$bin\msgcore_suite.exe" @() } finally { Pop-Location }
+foreach ($mfc in '', '_mfc') {
+    $name = if ($mfc) { ', MFC program' } else { '' }
+    Invoke-Check "P2PString$name" "$bin\string_tests$mfc.exe" @()
+    Invoke-Check "out of memory$name" "$bin\out_of_memory$mfc.exe" @("$out\out-of-memory$mfc")
+    Push-Location $bin
+    try { Invoke-Check "unit suites$name" "$bin\msgcore_suite$mfc.exe" @() } finally { Pop-Location }
+}
 
 if ($Record) {
     Copy-Item "$results\*" $reference -Force

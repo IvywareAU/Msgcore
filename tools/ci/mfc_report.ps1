@@ -16,10 +16,9 @@
 # mfc_report.ps1 -- what a build still takes from MFC and ATL: the MFC and ATL
 # DLLs it imports, and every header it opened from Visual Studio's atlmfc folder.
 #
-# IT ONLY REPORTS. Findings do not change the exit code until the caller passes
-# -Enforce, which is for the day the libraries stop using MFC. A run that could
-# not measure anything does fail (exit 2): "nothing found" and "nothing looked at"
-# must not print the same thing.
+# With -Enforce, as CI runs it, anything found is a failure (exit 1). A run that
+# could not measure anything always fails (exit 2): "nothing found" and "nothing
+# looked at" must not print the same thing.
 #
 # HOW THE HEADERS ARE FOUND. Build with the environment variable
 #     _CL_=/sourceDependencies <existing folder>

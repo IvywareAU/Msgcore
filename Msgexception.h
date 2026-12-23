@@ -485,10 +485,14 @@ EVLOG->Module(__FUNCTION__)->Message(strVargsA)->Cancel(); }
 //                          -> Module ( __FUNCTION__ )
 //                          -> etc;
 //         }
-Msgcore_EXT P2Pevent*
-P2Pevent_catch ( CException *pEx, bool bDeleteEx = true );
+//       : The CException forms, here and below, are for programs that use MFC.
+//         They are inline, because the library itself has no MFC. An MFC
+//         exception that reaches the library, from a message handler for
+//         example, is reported there as an unknown one
 Msgcore_EXT P2Pevent*
 P2Pevent_catch ( const std::exception& oEx );
+Msgcore_EXT P2Pevent*
+P2Pevent_fromText ( LPCWSTR lpszText, HRESULT hr );
 
 //
 //  What the catch macros below do with an exception that is not a P2Pevent
@@ -507,11 +511,52 @@ typedef enum
     P2PeventCaught_SetLast,
 } P2PeventCaught_e;
 Msgcore_EXT void
-P2Pevent_Caught ( P2PeventCaught_e eThen, LPCSTR lpszModule, CException *pEx ) noexcept;
+P2Pevent_Caught ( P2PeventCaught_e eThen, LPCSTR lpszModule, LPCWSTR lpszText, HRESULT hr ) noexcept;
 Msgcore_EXT void
 P2Pevent_Caught ( P2PeventCaught_e eThen, LPCSTR lpszModule, const std::exception& oEx ) noexcept;
 Msgcore_EXT void
 P2Pevent_Caught ( P2PeventCaught_e eThen, LPCSTR lpszModule ) noexcept;   // of unknown type
+
+#if defined(__AFX_H__)
+//  What an MFC exception says, and the HRESULT to go with it
+//  NOTES: GetLastError says nothing about a failed allocation
+//       : Finding the text can run out of memory too
+inline HRESULT
+P2Pevent_MfcText ( CException *pEx, bool bDeleteEx, LPWSTR lpszText, UINT cchText ) noexcept
+{
+    HRESULT hr = GetLastError();
+    bool bNoMemory = dynamic_cast<CMemoryException *>(pEx) != nullptr;
+    lpszText[0] = 0;
+    if ( !bNoMemory )
+    {
+      try                                { pEx -> GetErrorMessage ( lpszText, cchText ); }
+      catch ( CMemoryException *pNoMem ) { pNoMem -> Delete (); bNoMemory = true; }
+      catch ( ... )                      { }
+    }
+    if ( bNoMemory )
+    {
+      wcscpy_s ( lpszText, cchText, L"Out of memory." );
+      hr = E_OUTOFMEMORY;
+    }
+    if ( bDeleteEx )
+      pEx -> Delete ();
+    return hr;
+}
+inline P2Pevent*
+P2Pevent_catch ( CException *pEx, bool bDeleteEx = true )
+{
+    WCHAR szText[512];
+    const HRESULT hr = P2Pevent_MfcText ( pEx, bDeleteEx, szText, ARRAYSIZE(szText) );
+    return P2Pevent_fromText ( szText, hr );
+}
+inline void
+P2Pevent_Caught ( P2PeventCaught_e eThen, LPCSTR lpszModule, CException *pEx ) noexcept
+{
+    WCHAR szText[512];
+    const HRESULT hr = P2Pevent_MfcText ( pEx, true, szText, ARRAYSIZE(szText) );
+    P2Pevent_Caught ( eThen, lpszModule, szText, hr );
+}
+#endif // __AFX_H__
 
 #define catch_pP2Pevent_Cancel \
     catch ( P2Pevent *pEVT ) \
@@ -535,21 +580,24 @@ P2Pevent_Caught ( P2PeventCaught_e eThen, LPCSTR lpszModule ) noexcept;   // of 
       P2Pevent_Caught ( P2PeventCaught_SetLast, __FUNCTION__ ); \
     }
 
-//  These two take std::exception as well, whatever their names say
-#define catch_pCException_Cancel \
+//  These two take std::exception, and CException only in a program that uses MFC
+#if defined(__AFX_H__)
+#define P2P_CATCH_CEXCEPTION(eThen) \
     catch ( CException *pEx ) \
     { \
-      P2Pevent_Caught ( P2PeventCaught_Cancel, __FUNCTION__, pEx ); \
-    } \
+      P2Pevent_Caught ( eThen, __FUNCTION__, pEx ); \
+    }
+#else
+#define P2P_CATCH_CEXCEPTION(eThen)
+#endif
+#define catch_pCException_Cancel \
+    P2P_CATCH_CEXCEPTION(P2PeventCaught_Cancel) \
     catch ( const std::exception& oEx ) \
     { \
       P2Pevent_Caught ( P2PeventCaught_Cancel, __FUNCTION__, oEx ); \
     }
 #define catch_pCException_SetLast \
-    catch ( CException *pEx ) \
-    { \
-      P2Pevent_Caught ( P2PeventCaught_SetLast, __FUNCTION__, pEx ); \
-    } \
+    P2P_CATCH_CEXCEPTION(P2PeventCaught_SetLast) \
     catch ( const std::exception& oEx ) \
     { \
       P2Pevent_Caught ( P2PeventCaught_SetLast, __FUNCTION__, oEx ); \

@@ -37,8 +37,7 @@
 // guard below has an #else that reports the skip, and tf_runner_finish refuses
 // to call a run with nSkipped > 0 a pass.
 
-#include <afx.h>
-#include <afxwin.h>
+#include "test_mfc.h"
 
 #include <cstdio>
 

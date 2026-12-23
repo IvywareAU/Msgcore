@@ -18,7 +18,6 @@
 //
 
 #include "stdafx.h"
-#include "afxwin.h"
 #if __has_include(<sys/timeb.h>)   // nothing here calls ftime any more; bionic (Android) has no such header
 #include <sys/timeb.h>   // was <sys\timeb.h> — backslash is non-portable (MSVC accepts /)
 #endif
@@ -115,7 +114,6 @@ P2PeventHadMemory ( STEP Step )
 {
     try                           { Step ( ); return true; }
     catch ( const std::bad_alloc& ) { }
-    catch ( CMemoryException *pEx ) { pEx->Delete ( ); }
     return false;
 }
 static void
@@ -2475,12 +2473,12 @@ P2PeventWiden ( WCHAR *pszTo, size_t cchTo, LPCSTR lpszFrom ) noexcept
     pszTo[i] = 0;
 }
 
-static P2Pevent*
+P2Pevent*
 P2Pevent_fromText ( LPCWSTR lpszText, HRESULT hr )
 {
     //  L"%ls", never the text as the format itself: Message() is
     //  Message(LPCWSTR lpszFormat, ...) and hands the string to _vstprintf_s,
-    //  so any '%' in the text CException::GetErrorMessage produced consumed a
+    //  so any '%' in the text of the exception consumed a
     //  variadic argument that was never passed (finding M3 of the internal,
     //  unpublished security review). This is
     //  the generic catch-block translator, so the text is whatever exception
@@ -2492,23 +2490,6 @@ P2Pevent_fromText ( LPCWSTR lpszText, HRESULT hr )
     return upEVT.release();
 }
 
-P2Pevent*
-P2Pevent_catch ( CException *pEx, bool bDeleteEx )
-{
-    WCHAR szError[512] = {0};
-    HRESULT hr = GetLastError();
-    //  GetLastError says nothing about a failed allocation
-    if ( dynamic_cast<CMemoryException *>(pEx) )
-    {
-      wcscpy_s ( szError, ARRAYSIZE(szError), s_szNoMemory );
-      hr = E_OUTOFMEMORY;
-    }
-    else
-      pEx -> GetErrorMessage ( szError, ARRAYSIZE(szError) );
-    if ( bDeleteEx )
-      pEx -> Delete ();
-    return P2Pevent_fromText ( szError, hr );
-}
 P2Pevent*
 P2Pevent_catch ( const std::exception& oEx )
 {
@@ -2577,9 +2558,9 @@ P2Pevent_CaughtMake ( P2PeventCaught_e eThen, LPCSTR lpszModule, MAKE Make ) noe
     catch ( ... ) { }                  // from a notification callback
 }
 void
-P2Pevent_Caught ( P2PeventCaught_e eThen, LPCSTR lpszModule, CException *pEx ) noexcept
+P2Pevent_Caught ( P2PeventCaught_e eThen, LPCSTR lpszModule, LPCWSTR lpszText, HRESULT hr ) noexcept
 {
-    P2Pevent_CaughtMake ( eThen, lpszModule, [&] { return P2Pevent_catch ( pEx ); } );
+    P2Pevent_CaughtMake ( eThen, lpszModule, [&] { return P2Pevent_fromText ( lpszText, hr ); } );
 }
 void
 P2Pevent_Caught ( P2PeventCaught_e eThen, LPCSTR lpszModule, const std::exception& oEx ) noexcept

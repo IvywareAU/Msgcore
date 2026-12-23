@@ -164,10 +164,10 @@ if (-not $SkipBuild -and -not $Repro) {
     # archive carries no import records, so the DLL's dependencies become ours.
     $cl = "cl /nologo /EHsc /MD /std:c++17 /Zc:wchar_t /O1 /Zi" +
           " /fsanitize=address /fsanitize=fuzzer" +
-          " /DNDEBUG /D_CONSOLE /D_UNICODE /DUNICODE /D_AFXDLL /DMsgcore_STATIC /D_WIN32_WINNT=0x0603" +
+          " /DNDEBUG /D_CONSOLE /D_UNICODE /DUNICODE /DMsgcore_STATIC /D_WIN32_WINNT=0x0603" +
           " /I. /Fo$outDir\obj\ /Fd$outDir\fuzz_$Harness.pdb" +
           " $source" +
-          " /link /LIBPATH:$outDir Msgcore.lib MsWsock.lib ws2_32.lib comsuppw.lib Propsys.lib" +
+          " /link /LIBPATH:$outDir Msgcore.lib MsWsock.lib ws2_32.lib comsuppw.lib Propsys.lib user32.lib ole32.lib oleaut32.lib advapi32.lib shell32.lib" +
           " /OUT:$exe"
     if ((Invoke-InVcvars $cl) -ne 0) { Write-Error 'harness build failed'; exit 1 }
 }

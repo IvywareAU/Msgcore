@@ -84,8 +84,7 @@
 //  A finding is a crash, an ASan report, or a hang -- memory unsafety reached
 //  through a path that was supposed to have validated its way out first.
 //
-#include <afx.h>
-#include <afxwin.h>
+#include "../test_mfc.h"
 #include "P2PmsgMgr.h"
 #include "MsgVBHeap.h"
 #include "P2Pmsg.h"
@@ -94,8 +93,9 @@
 #include "Msgexception.h"
 #include <cstdint>
 #include <cstring>
+#include <new>
 
-CWinApp theApp;   // MFC runtime anchor, as in fuzz_iomage_load.cpp
+TEST_MFC_APP
 
 namespace {
 
@@ -131,7 +131,7 @@ inline void Probe ( F fn )
 {
     try                       { fn ( ); }
     catch ( P2Pevent *e )     { if ( e ) e->Cancel ( false ); }
-    catch ( CException *e )   { if ( e ) e->Delete ( ); }
+    catch ( const std::bad_alloc& ) { }
 }
 
 // The traversal proper: the part Load does not do and RecvP2PeerMsg does.
@@ -337,9 +337,6 @@ extern "C" int LLVMFuzzerTestOneInput ( const uint8_t *data, size_t size )
         // inputs. Cancel() releases it; leaking one per rejected input would
         // exhaust the heap long before a real finding.
         if ( e ) e->Cancel ( false );
-    }
-    catch ( CException *e ) {
-        if ( e ) e->Delete ( );
     }
     catch ( ... ) {
     }

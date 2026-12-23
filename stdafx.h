@@ -17,16 +17,18 @@
 #pragma warning(error:4840)
 #pragma warning(disable:26496)         // const expressions
 
-#include <afx.h>
-#include <afxwin.h>
-#include <comutil.h>
-#include <afxole.h>         // MFC OLE classes
+//  WinSock2.h has to come before windows.h, which otherwise brings in the old
+//  winsock.h
+#include <WinSock2.h>
+#include <windows.h>
+#include <ole2.h>
+#include <comdef.h>
 #endif // _WIN32
 
 // Linux port: the Win32 socket/IOCP/file surface is routed through the platform
 // Linux port: the Win32 socket/IOCP/file surface is routed through the platform
 // shim layer. On _WIN32 platform.h is pure pass-through (WinSock2/ws2tcpip/mswsock/
-// windows + atlstr), so the Windows build is unchanged.
+// windows), so the Windows build is unchanged.
 //
 // Platform/ is PART OF THIS REPOSITORY, at Platform/. It was a sibling repository
 // between 2026-08-20 and 2026-09-03, and a vendored copy of one before that. What
@@ -54,11 +56,7 @@
 // layout had to buy back with a two-repository CI checkout and a cross-repository PAT.
 #include "Platform/platform.h"
 
-#ifdef _WIN32
-#include <atlstr.h>
-#include <AfxMt.h>                     // Multi-tasking
-#include <AfxTempl.h>                  // Templates
-#else
+#ifndef _WIN32
 #include "Platform/mfcshim.h"          // CObject and ASSERT on Linux
 #endif // _WIN32
 
@@ -83,14 +81,3 @@
 #include <type_traits>
 #include <utility>
 ////
-
-//
-//  P2Peer Visual Studio 2002, 2005, 2008 langauge extensions to faciltate
-//  backwards compatiblity for VS2010+
-//  NOTES: VS2002, 2005, 2008 release requirement, may be dropped from
-//         subsequent code base and VS2010+ implementations
-#ifdef _WIN32
-#if _MFC_VER <= 0x0999
-#define   nullptr NULL
-#endif
-#endif // _WIN32

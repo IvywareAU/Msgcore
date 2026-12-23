@@ -209,6 +209,12 @@ jobs:
           Write-Host "MSBuild: $msbuild"
           "MSBUILD=$msbuild" | Out-File -FilePath $env:GITHUB_ENV -Append
 
+      # The hosted image has MFC and ATL, so they are hidden before anything is built.
+      # Everything below that compiles therefore does it as in a Visual Studio
+      # installed without them.
+      - name: Hide MFC and ATL
+        run: ./tools/ci/hide_mfc.ps1
+
       - name: Build Msgcore(2026).vcxproj
         run: |
           # GitHub's pwsh shell sets $ErrorActionPreference='Stop', and PS 7.4
@@ -221,7 +227,7 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $false
 
           # cl.exe writes one .json per source file here, naming every header it
-          # opened. "What still comes from MFC and ATL" below reads them. Set for
+          # opened. "Nothing comes from MFC or ATL" below reads them. Set for
           # this step only; it adds files and changes nothing that is compiled.
           $deps = (New-Item -ItemType Directory -Force out\deps).FullName
           $env:_CL_ = "/sourceDependencies $deps"
@@ -330,26 +336,33 @@ jobs:
               -Platform ${{ matrix.platform }} `
               -Configuration ${{ matrix.configuration }}
 
-      # Phase 1 of the MFC removal. It reports and never fails on what it finds;
-      # phase 5 adds -Enforce. The report is on the run's summary page.
-      - name: What still comes from MFC and ATL
+      # Fails on any import of an MFC or ATL DLL and on any header opened from
+      # atlmfc. The report is on the run's summary page.
+      - name: Nothing comes from MFC or ATL
         run: |
           $report = @{
               Name = 'Msgcore ${{ matrix.configuration }}|${{ matrix.platform }}'
               Deps = 'out\deps'
               Rc   = 'Msgcore.rc'
               Out  = 'out\mfc-report.txt'
+              Enforce = $true
           }
           if ('${{ matrix.configuration }}' -in 'Debug', 'Release') {
               $report.Dll = 'out\${{ matrix.platform }}\${{ matrix.configuration }}\Msgcore.dll'
           }
           ./tools/ci/mfc_report.ps1 @report
 
+      # The library is built. The comparison also builds test programs that use
+      # MFC, as an MFC application that links the library does.
+      - name: Bring MFC and ATL back
+        if: matrix.configuration == 'Debug' || matrix.configuration == 'Release'
+        run: ./tools/ci/hide_mfc.ps1 -Restore
+
       # Class sizes, saved stores, log files and the unit suites, against what
       # 4.2.1 did. Job 2 runs the suites on Debug|x64 only; this is all four DLLs.
       - name: Compare with the 4.2.1 baseline
         if: matrix.configuration == 'Debug' || matrix.configuration == 'Release'
-        timeout-minutes: 10
+        timeout-minutes: 20
         run: >
           ./tests/baseline/run_baseline.ps1
           -Platform ${{ matrix.platform }} -Configuration ${{ matrix.configuration }}
@@ -430,6 +443,12 @@ jobs:
               -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1
           if (-not $msbuild) { throw "No MSBuild found by vswhere." }
           "MSBUILD=$msbuild" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      # The hosted image has MFC and ATL, so they are hidden before anything is built.
+      # Everything below that compiles therefore does it as in a Visual Studio
+      # installed without them.
+      - name: Hide MFC and ATL
+        run: ./tools/ci/hide_mfc.ps1
 
       - name: Build ${{ matrix.configuration }}|x64
         run: |

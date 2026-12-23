@@ -36,8 +36,7 @@
 //         editor can change what is written
 //       : Exit code 0 when all files match, 1 when any differs or is missing,
 //         2 when a file could not be written
-#include <afx.h>
-#include <afxwin.h>
+#include "../test_mfc.h"
 
 #include "Msgexception.h"
 #include "Msgcore_c.h"
@@ -50,9 +49,7 @@
 #define STORE_Addr32 2
 #define STORE_Addr64 3
 
-#ifdef _WIN32
-CWinApp theApp;
-#endif
+TEST_MFC_APP
 
 //  "Privet, mir", "Imya", "Znachenie", "Stroka" in Cyrillic
 static const wchar_t kHello[] = L"\u041F\u0440\u0438\u0432\u0435\u0442, \u043C\u0438\u0440";
@@ -188,10 +185,8 @@ main ( int argc, char **argv )
       return 2;
     }
     const std::string strOut = argv[1], strRef = argc > 2 ? argv[2] : "";
-#ifdef _WIN32
-    if ( !AfxWinInit ( ::GetModuleHandle(NULL), NULL, ::GetCommandLine(), 0 ) )
+    if ( !TestMfcInit ( ) )
       return 2;
-#endif
     AssertsToStderr ( );
     P2Pevent::ForceTextOutput ( true );
     P2Pevent::Service ( L"Baseline" );

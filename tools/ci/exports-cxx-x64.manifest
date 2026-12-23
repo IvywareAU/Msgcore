@@ -566,10 +566,10 @@
 ?Nullify@P3PmsgObject@@UEAAXXZ
 ?p_Object@P3PmsgData@@QEBAPEBVP3PmsgObject@@XZ
 ?P2Pevent_catch@@YAPEAVP2Pevent@@AEBVexception@std@@@Z
-?P2Pevent_catch@@YAPEAVP2Pevent@@PEAVCException@@_N@Z
 ?P2Pevent_Caught@@YAXW4P2PeventCaught_e@@PEBD@Z
 ?P2Pevent_Caught@@YAXW4P2PeventCaught_e@@PEBDAEBVexception@std@@@Z
-?P2Pevent_Caught@@YAXW4P2PeventCaught_e@@PEBDPEAVCException@@@Z
+?P2Pevent_Caught@@YAXW4P2PeventCaught_e@@PEBDPEB_WJ@Z
+?P2Pevent_fromText@@YAPEAVP2Pevent@@PEB_WJ@Z
 ?P2PeventCB_HWND@@YAXI_KAEBVP2Pevent@@@Z
 ?P2PeventPost_HWND@@YAXAEBVP2Pevent@@@Z
 ?P2Piomage_Alloc@@YAPEAUVBListIOmage@@PEBXI@Z
