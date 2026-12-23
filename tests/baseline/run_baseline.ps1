@@ -61,6 +61,9 @@ Build-Program "$bin\msgcore_suite.exe" $switches `
     @('SuiteMain', 'TestFramework', 'MsgcoreSuite', 'MsgcoreCApiSuite' | ForEach-Object { "$repo\tests\$_.cpp" }) `
     $libraries $LibDir
 
+# No Msgcore and no MFC: ASSERT, VERIFY and TRACE0 as a program without MFC gets them.
+Build-Program "$bin\debug_macros.exe" ($switches -ne '/D_AFXDLL') "$repo\tests\debug_macros.cpp" @() $LibDir
+
 $measured = @(& "$bin\class_sizes.exe")
 if ($LASTEXITCODE) { throw "class_sizes.exe failed (exit $LASTEXITCODE)" }
 Save-ClassSizes "$results\$sizes" $measured
@@ -69,6 +72,8 @@ if (-not $Record) { Compare-ClassSizes $measured "$reference\$sizes" }
 
 $folders = if ($Record) { @($results) } else { @($results, $reference) }
 Invoke-Check 'saved stores and logs' "$bin\reference_files.exe" $folders
+
+Invoke-Check 'ASSERT without MFC' "$bin\debug_macros.exe" @()
 
 Push-Location $bin
 try { Invoke-Check 'unit suites' "$bin\msgcore_suite.exe" @() } finally { Pop-Location }
