@@ -23,7 +23,8 @@
 //       : Windows: every malloc, and so every operator new whether MFC's or the
 //         C runtime's, ends in a HeapAlloc call by the C runtime DLL. That
 //         call is redirected here. It works in Release too, where the debug
-//         allocation hook does not
+//         allocation hook does not. One Debug-only allocation is exempt, refer
+//         IsIteratorRecord
 //       : Linux: operator new of the program replaces the one the shared
 //         library uses. malloc itself is left alone
 //       : What a failed new throws is chosen with SetKind. With MFC it is a
@@ -97,10 +98,30 @@ namespace alloc_failure
 typedef LPVOID (WINAPI *HeapAllocFnc)( HANDLE, DWORD, SIZE_T );
 static HeapAllocFnc s_pfnHeapAlloc = nullptr;
 
+//  Whether this is the record that a Debug standard container allocates to check
+//  its iterators
+//  NOTES: Constructors such as std::wstring() allocate it although they are
+//         noexcept, so failing it ends the program inside the standard library,
+//         whatever our code does. It is therefore never made to fail
+//       : Known only by its size, so other allocations of two pointers are left
+//         alone in Debug as well. Release has no such record and fails them all
+static bool
+IsIteratorRecord ( SIZE_T nSize ) noexcept
+{
+#ifdef _DEBUG
+    //  What the debug heap adds: its block header, and 4 bytes after the block
+    const SIZE_T nAdded = ( sizeof(void*) == 8 ? 48 : 32 ) + 4;
+    return nSize == nAdded + 2 * sizeof(void*);
+#else
+    (void)nSize;
+    return false;
+#endif
+}
+
 static LPVOID WINAPI
 FailingHeapAlloc ( HANDLE hHeap, DWORD dwFlags, SIZE_T nSize )
 {
-    if ( FailNow ( ) )
+    if ( !IsIteratorRecord ( nSize ) && FailNow ( ) )
       return nullptr;
     return s_pfnHeapAlloc ( hHeap, dwFlags, nSize );
 }
