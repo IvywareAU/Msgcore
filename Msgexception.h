@@ -17,9 +17,6 @@
 //  P2Pevent prototypes and definitions.
 //
 #pragma once
-#ifndef NO_DEBUG_NEW
-#define new DEBUG_NEW
-#endif
 
 #include "Msgcore.h"
 #include "MsgCollectors.h"

@@ -18,10 +18,6 @@
 //
 #pragma once
 
-#ifndef NO_DEBUG_NEW
-#define new DEBUG_NEW
-#endif
-
 #include "Msgcore.h"
 #include "wtypes.h"
 #include "comutil.h"

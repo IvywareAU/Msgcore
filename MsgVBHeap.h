@@ -73,9 +73,7 @@
 //       : Designed for high-performance, low-copy message construction
 //
 #pragma   once
-#ifndef NO_DEBUG_NEW
-#define new DEBUG_NEW
-#endif
+
 #include "P2PmsgVBLock.h"
 #include "P2PmsgBSTR.h"
 
