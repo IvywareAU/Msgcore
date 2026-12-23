@@ -49,6 +49,7 @@
 #include "TestFramework.h"
 
 #include <cmath>
+#include <ctime>                     // Test_Time
 // Upstream got <string> transitively from its stdafx.h; this build has no PCH,
 // so the std::wstring the name-bound cases use has to be asked for by name.
 #include <string>
@@ -5390,6 +5391,26 @@ static void Test_Time()
         P3PmsgData oInt((__int64)1786249800);
         TF_CHECK_EQ(oTime.c_time64(), (__int64)1786249800);
         TF_CHECK_EQ(oInt.c_time64(),  (__int64)1786249800);
+    }
+
+    TF_CASE("a time prints as local time")
+    {
+        const time_t tValue = 1786249800;
+        struct tm oTm = { 0 };
+#ifdef _WIN32
+        TF_CHECK(localtime_s(&oTm, &tValue) == 0);
+#else
+        TF_CHECK(localtime_r(&tValue, &oTm) != nullptr);
+#endif
+        wchar_t szExpected[32];
+        TF_CHECK(wcsftime(szExpected, 32, L"%Y-%m-%d %H:%M:%S", &oTm) == 19);
+        P3PmsgTime oTime((__int64)tValue);
+        TF_CHECK(wcscmp(oTime.ToString(), szExpected) == 0);
+
+        //  No such local time: MAX_INT64 seconds is past the last year.
+        //  This text is what MFC's CTime gave.
+        P3PmsgTime oFar((__int64)0x7FFFFFFFFFFFFFFF);
+        TF_CHECK(wcscmp(oFar.ToString(), L"0000-00-00 -1:-1:-1") == 0);
     }
 
     TF_CASE("a default-constructed time is null but still typed")

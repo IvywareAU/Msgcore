@@ -434,10 +434,10 @@ typedef P2PSafePtr<P2Pevent> P2PeventSP;
 #ifdef _DEBUG
 #define Diagnostic(strFormat, ...) \
 { CString strVargs; strVargs.Format(strFormat,__VA_ARGS__); \
-COleDateTime _dt_ = COleDateTime::GetCurrentTime(); \
+SYSTEMTIME _st_; ::GetLocalTime(&_st_); \
 WCHAR szDiagnostic[4096]; \
 int cSize = swprintf_s ( &szDiagnostic[0], ARRAYSIZE(szDiagnostic)-1 \
-,L"[%s] %s\n",(LPCWSTR)_dt_.Format(L"%H-%M-%S"),(LPCWSTR)strVargs); \
+,L"[%02u-%02u-%02u] %s\n",_st_.wHour,_st_.wMinute,_st_.wSecond,(LPCWSTR)strVargs); \
 szDiagnostic[cSize]=0; \
 CString strDiagnostic = szDiagnostic; \
 fwprintf ( stdout, (LPCWSTR)CString(strDiagnostic) ); }
@@ -451,10 +451,10 @@ fwprintf ( stdout, (LPCWSTR)CString(strDiagnostic) ); }
 #define DiagnosticA(strFormatA, ...) \
 { CStringA strVargsA; strVargsA.Format(strFormatA,__VA_ARGS__); \
 CString strVargs(strVargsA); \
-COleDateTime _dt_ = COleDateTime::GetCurrentTime(); \
+SYSTEMTIME _st_; ::GetLocalTime(&_st_); \
 WCHAR szDiagnostic[4096]; \
 int cSize = swprintf_s ( &szDiagnostic[0], ARRAYSIZE(szDiagnostic)-1 \
-,L"[%s] %s\n",(LPCWSTR)_dt_.Format(L"%H-%M-%S"),(LPCWSTR)strVargs); \
+,L"[%02u-%02u-%02u] %s\n",_st_.wHour,_st_.wMinute,_st_.wSecond,(LPCWSTR)strVargs); \
 szDiagnostic[cSize]=0; \
 CString strDiagnostic = szDiagnostic; \
 CStringA strDiagnosticA(strDiagnostic); \

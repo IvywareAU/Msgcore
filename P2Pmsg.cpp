@@ -17,6 +17,7 @@
 //
 #include "stdafx.h"
 #include "Propvarutil.h"
+#include <time.h>
 #include "P2Pmsg.h"
 #include "P2Pmsg_Ext.h"
 #include "P2PmsgVBLock.h"
@@ -1405,10 +1406,21 @@ P3PmsgData::ToString ( LPCWSTR /*lpszFormat*/ )
      _stprintf_s ( m_szToString, P2PmsgToStrCch, L"%c", c_wchar() );
     else if ( uDType == VBLockData_TIME64 )
     {
-      CTime oTime(pData->u.vTime64);
-     _stprintf_s ( m_szToString, P2PmsgToStrCch, L"%04i-%02i-%02i %02i:%02i:%02i"
-                 , oTime.GetYear(), oTime.GetMonth(), oTime.GetDay()
-                 , oTime.GetHour(), oTime.GetMinute(), oTime.GetSecond() );
+      // NOTES: A value that is no local time prints as CTime printed it
+      struct tm oTm = { 0 };
+#ifdef _WIN32
+      const __time64_t tValue = pData->u.vTime64;
+      const bool bTime = ( ::_localtime64_s ( &oTm, &tValue ) == 0 );
+#else
+      const time_t tValue = (time_t)pData->u.vTime64;
+      const bool bTime = ( ::localtime_r ( &tValue, &oTm ) != 0 );
+#endif
+      if ( bTime )
+       _stprintf_s ( m_szToString, P2PmsgToStrCch, L"%04i-%02i-%02i %02i:%02i:%02i"
+                   , oTm.tm_year+1900, oTm.tm_mon+1, oTm.tm_mday
+                   , oTm.tm_hour, oTm.tm_min, oTm.tm_sec );
+      else
+       _stprintf_s ( m_szToString, P2PmsgToStrCch, L"0000-00-00 -1:-1:-1" );
     }
     // WSTR's
     else if ( uDType == VBLockData_WSTR08    ||
