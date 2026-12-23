@@ -18,11 +18,7 @@
 //
 #pragma once
 
-#include <vector>   // P3Pmsg_SplitRootPath's item list - before DEBUG_NEW rewrites new
-
-#ifndef NO_DEBUG_NEW
-#define new DEBUG_NEW
-#endif
+#include <vector>   // P3Pmsg_SplitRootPath's item list
 
 #include "Msgcore.h"
 #include "wtypes.h"

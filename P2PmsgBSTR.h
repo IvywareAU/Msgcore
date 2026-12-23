@@ -17,9 +17,6 @@
 //  P2PmsgBSTR implementation
 //
 #pragma once
-#ifndef NO_DEBUG_NEW
-#define new DEBUG_NEW
-#endif
 
 #include "wtypes.h"
 //#include "P2Peer.h"

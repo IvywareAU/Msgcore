@@ -18,10 +18,6 @@
 //
 #pragma once
 
-#ifndef NO_DEBUG_NEW
-#define new DEBUG_NEW
-#endif
-
 #include "MsgCollectors.h"
 #include "P2Pmsg.h"
 #include "MsgAttr.h"
