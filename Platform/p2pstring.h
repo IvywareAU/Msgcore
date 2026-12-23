@@ -28,6 +28,10 @@
 //       : An MFC or ATL program that includes MFC's or ATL's string header
 //         before this one also gets conversions to and from CString. They are
 //         inline and add no member, so the class is the same one either way
+//       : CString s = str; and passing str for a const CString& both work.
+//         Assigning to a CString that exists does not: str converts to CString
+//         and to LPCWSTR, CString assigns from both, and C++ will not choose.
+//         Write s = str.GetString();
 //       : Copies are deep. CString shares its text between copies
 //
 #pragma once
