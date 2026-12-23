@@ -25,6 +25,8 @@
 #include <atomic>        // the text-only latch, read without the lock once resolved
 #include <cstdlib>       // getenv, for the P2PMSG_NO_UI knob (AFTER stdafx.h: /Yu drops anything before it)
 #include <cstdio>        // fopen/fwprintf, for the configured log file
+#include <memory>        // unique_ptr
+#include <new>           // bad_alloc
 #include <ctime>         // localtime_s / localtime_r, for the log timestamp
 #if !defined(_WIN32)
 #include <dlfcn.h>       // dladdr, for this library's own folder
@@ -101,6 +103,25 @@ P2Pevent::~P2Pevent ( )
 }
 
 //
+//  Runs a step that may run out of memory
+//  NOTES: Anything else it throws passes through
+//
+//  Returns:     bool
+//               true  ... the step completed
+//               false ... it ran out of memory
+template <class STEP>
+static bool
+P2PeventHadMemory ( STEP Step )
+{
+    try                           { Step ( ); return true; }
+    catch ( const std::bad_alloc& ) { }
+    catch ( CMemoryException *pEx ) { pEx->Delete ( ); }
+    return false;
+}
+static void
+P2PeventNoMemoryText ( P2Pevent_e eClass ) noexcept;
+
+//
 //  Cancels the contained P2Pevent
 //  NOTES: Object self destructs.  P2Pevent's are intended to 
 //         accumulate information over their life cycle.  As such
@@ -117,12 +138,15 @@ P2Pevent*
 P2Pevent::Cancel ( bool bNotify )
 {
     // Confirm
+    // NOTES: Called from catch handlers everywhere, so running out of memory
+    //        here must not become an exception that leaves the handler
     if (    bNotify    &&
-         !m_bDisplayed    )
-      Display();
+         !m_bDisplayed &&
+         !P2PeventHadMemory ( [this] { Display(); } ) )
+      P2PeventNoMemoryText ( GetClass() );
 
     // Perform notifications
-    P2PeventPost_HWND ( *this );
+    P2PeventHadMemory ( [this] { P2PeventPost_HWND ( *this ); } );
     // Simply
     delete this;
     return 0;
@@ -787,6 +811,15 @@ P2PcfgLock ( )
     return &s_csP2Pcfg;
 }
 
+//  Holds the lock for a scope, so that an exception releases it too
+struct P2PcfgHold
+{
+    P2PcfgHold ( )  { ::EnterCriticalSection ( P2PcfgLock ( ) ); }
+   ~P2PcfgHold ( )  { ::LeaveCriticalSection ( &s_csP2Pcfg ); }
+    P2PcfgHold ( const P2PcfgHold& ) = delete;
+    P2PcfgHold& operator = ( const P2PcfgHold& ) = delete;
+};
+
 //
 //  Records a complaint about the configuration, for later emission
 //
@@ -1166,7 +1199,7 @@ P2PcfgHostDir ( void *pModuleAddr, wchar_t *pszDir, size_t cchDir )
 bool
 P2Pevent::LoadConfigFile ( LPCWSTR lpszPath )
 {
-    ::EnterCriticalSection ( P2PcfgLock ( ) );
+    P2PcfgHold oHold;
 
     s_bP2PcfgLoaded    = true;         // set FIRST: a failed search must not
     s_szP2PcfgPath[0]  = 0;            // be repeated on every event raised
@@ -1220,7 +1253,6 @@ P2Pevent::LoadConfigFile ( LPCWSTR lpszPath )
     if ( s_bP2PcfgTextOnly )
       s_nP2PeventTextOnly = 1;         // towards text, never away from it
 
-    ::LeaveCriticalSection ( P2PcfgLock ( ) );
     return bRead;
 }
 
@@ -1236,10 +1268,15 @@ P2Pevent::LoadConfigFile ( LPCWSTR lpszPath )
 static void
 P2PcfgEnsure ( )
 {
-    ::EnterCriticalSection ( P2PcfgLock ( ) );
-    if ( !s_bP2PcfgLoaded )
-      P2Pevent::LoadConfigFile ( nullptr );
-    ::LeaveCriticalSection ( P2PcfgLock ( ) );
+    P2PcfgHold oHold;
+    if ( s_bP2PcfgLoaded )
+      return;
+    try { P2Pevent::LoadConfigFile ( nullptr ); }
+    catch ( ... )
+    {
+      s_bP2PcfgLoaded = false;         // out of memory: read it next time
+      throw;
+    }
 }
 
 //
@@ -1287,11 +1324,10 @@ P2Pevent::SetLogFile ( LPCWSTR lpszPath )
 {
     static wchar_t s_wszWas [ s_cchP2PcfgPATH ] = { 0 };
 
-    ::EnterCriticalSection ( P2PcfgLock ( ) );
+    P2PcfgHold oHold;
     P2PcfgEnsure ( );                  // or the lazy load would undo this
     P2PcfgCopy ( s_wszWas,      s_cchP2PcfgPATH, s_szP2PlogPath );
     P2PcfgCopy ( s_szP2PlogPath, s_cchP2PcfgPATH, lpszPath );
-    ::LeaveCriticalSection ( P2PcfgLock ( ) );
 
     return s_wszWas;
 }
@@ -1364,11 +1400,10 @@ P2PeventClassName ( P2Pevent_e eClass )
 static bool
 P2PeventWriteLog ( P2Pevent_e eClass, LPCWSTR lpszOrigin, LPCWSTR lpszText )
 {
-    ::EnterCriticalSection ( P2PcfgLock ( ) );
+    P2PcfgHold oHold;
     P2PcfgEnsure ( );
     if ( !*s_szP2PlogPath )
     {
-      ::LeaveCriticalSection ( P2PcfgLock ( ) );
       return false;                    // nothing configured: stderr, as before
     }
 
@@ -1466,7 +1501,6 @@ P2PeventWriteLog ( P2Pevent_e eClass, LPCWSTR lpszOrigin, LPCWSTR lpszText )
       }
     }
 
-    ::LeaveCriticalSection ( P2PcfgLock ( ) );
     return bWrote;
 }
 
@@ -1496,7 +1530,7 @@ P2PeventTextOnly ( )
     if ( nLatched >= 0 )
       return nLatched > 0;
 
-    ::EnterCriticalSection ( P2PcfgLock ( ) );
+    P2PcfgHold oHold;
     if ( s_nP2PeventTextOnly < 0 )     // again: another thread may have resolved it
     {
 #if defined(_MSC_VER)
@@ -1518,7 +1552,6 @@ P2PeventTextOnly ( )
       s_nP2PeventTextOnly = bText ? 1 : 0;
     }
     const bool bTextOnly = ( s_nP2PeventTextOnly > 0 );
-    ::LeaveCriticalSection ( P2PcfgLock ( ) );
     return bTextOnly;
 }
 
@@ -1676,10 +1709,9 @@ P2PeventUseTextOutput ( )
 bool
 P2Pevent::ForceTextOutput ( bool bTextOnly )
 {
-    ::EnterCriticalSection ( P2PcfgLock ( ) );
+    P2PcfgHold oHold;
     bool bWas = P2PeventTextOnly ( );  // resolves the environment first
     s_nP2PeventTextOnly = bTextOnly ? 1 : 0;
-    ::LeaveCriticalSection ( P2PcfgLock ( ) );
     return bWas;
 }
 
@@ -2430,14 +2462,23 @@ P2PeventPost_HWND ( const P2Pevent& oP2Pevent )
 //         into P2Pevent object.  Usually extracts Message() and
 //         HResult() from message/environment
 //
-P2Pevent*
-P2Pevent_catch ( CException *pEx, bool bDeleteEx )
+static const WCHAR s_szNoMemory[] = L"Out of memory.";
+
+//  For what() of a library exception and for function names. Both are ASCII, so
+//  widening each byte is enough
+static void
+P2PeventWiden ( WCHAR *pszTo, size_t cchTo, LPCSTR lpszFrom ) noexcept
 {
-    WCHAR szError[512];
-    pEx -> GetErrorMessage ( szError, ARRAYSIZE(szError) );
-    if ( bDeleteEx )
-      pEx -> Delete ();
-    //  L"%ls", never szError as the format itself: Message() is
+    size_t i = 0;
+    for ( ; lpszFrom[i] && i < cchTo-1; i++ )
+      pszTo[i] = (unsigned char)lpszFrom[i];
+    pszTo[i] = 0;
+}
+
+static P2Pevent*
+P2Pevent_fromText ( LPCWSTR lpszText, HRESULT hr )
+{
+    //  L"%ls", never the text as the format itself: Message() is
     //  Message(LPCWSTR lpszFormat, ...) and hands the string to _vstprintf_s,
     //  so any '%' in the text CException::GetErrorMessage produced consumed a
     //  variadic argument that was never passed (finding M3 of the internal,
@@ -2445,10 +2486,115 @@ P2Pevent_catch ( CException *pEx, bool bDeleteEx )
     //  the generic catch-block translator, so the text is whatever exception
     //  reached it - including file paths and OS-formatted messages carrying
     //  inserts. %ls not %s: wide in both the MSVC and glibc dialects (5aa9b2a).
-    P2Pevent *pEVT = EVERR
-                  -> Message( L"%ls", szError )
-                  -> HResult( GetLastError() );
-    return pEVT;
+    std::unique_ptr<P2Pevent> upEVT ( EVERR );
+    upEVT -> Message( L"%ls", lpszText )
+          -> HResult( hr );
+    return upEVT.release();
+}
+
+P2Pevent*
+P2Pevent_catch ( CException *pEx, bool bDeleteEx )
+{
+    WCHAR szError[512] = {0};
+    HRESULT hr = GetLastError();
+    //  GetLastError says nothing about a failed allocation
+    if ( dynamic_cast<CMemoryException *>(pEx) )
+    {
+      wcscpy_s ( szError, ARRAYSIZE(szError), s_szNoMemory );
+      hr = E_OUTOFMEMORY;
+    }
+    else
+      pEx -> GetErrorMessage ( szError, ARRAYSIZE(szError) );
+    if ( bDeleteEx )
+      pEx -> Delete ();
+    return P2Pevent_fromText ( szError, hr );
+}
+P2Pevent*
+P2Pevent_catch ( const std::exception& oEx )
+{
+    if ( dynamic_cast<const std::bad_alloc *>(&oEx) )
+      return P2Pevent_fromText ( s_szNoMemory, E_OUTOFMEMORY );
+
+    WCHAR szError[512];
+    P2PeventWiden ( szError, ARRAYSIZE(szError), oEx.what() );
+    return P2Pevent_fromText ( szError, GetLastError() );
+}
+
+//
+//  Says that memory ran out, without allocating any
+//  NOTES: Stands in for an event that could not be made or shown, and goes
+//         where its text would have gone, except that it is never a dialog
+static void
+P2PeventNoMemoryText ( P2Pevent_e eClass ) noexcept
+{
+    if ( !(s_dwP2Pevotn_MASK & (1<<eClass)) )
+      return;
+    try
+    {
+      if ( s_pfnP2PeventTextSink )
+      {
+        (*s_pfnP2PeventTextSink) ( eClass, L"", s_szNoMemory );
+        return;
+      }
+      if ( P2PeventWriteLog ( eClass, L"", s_szNoMemory ) )
+        return;
+    }
+    catch ( ... ) { }                  // stderr is what is left
+    fwprintf ( stderr, L"\n[ERROR]\n%ls\n", s_szNoMemory );
+    fflush ( stderr );
+}
+
+//
+//  The catch macros' handler, refer Msgexception.h
+//
+//  Parameters:  P2PeventCaught_e eThen
+//               What to do with the event
+//
+//               LPCSTR lpszModule
+//               Function that caught the exception
+//
+//               MAKE Make
+//               Turns the exception into a P2Pevent
+template <class MAKE>
+static void
+P2Pevent_CaughtMake ( P2PeventCaught_e eThen, LPCSTR lpszModule, MAKE Make ) noexcept
+{
+    P2Pevent *pEVT = nullptr;
+    WCHAR     szModule[256];
+    P2PeventWiden ( szModule, ARRAYSIZE(szModule), lpszModule );
+    try
+    {
+      //  An event that lacks only its module is still worth having
+      if ( P2PeventHadMemory ( [&] { pEVT = Make ( ); } ) )
+        P2PeventHadMemory ( [&] { pEVT -> Module_ ( szModule ); } );
+      if ( eThen == P2PeventCaught_SetLast )
+        SetP2Pevent ( pEVT );
+      else if ( pEVT )
+        pEVT -> Cancel ( );
+      else
+        P2PeventNoMemoryText ( P2Pevent_ERROR );
+    }
+    catch ( ... ) { }                  // from a notification callback
+}
+void
+P2Pevent_Caught ( P2PeventCaught_e eThen, LPCSTR lpszModule, CException *pEx ) noexcept
+{
+    P2Pevent_CaughtMake ( eThen, lpszModule, [&] { return P2Pevent_catch ( pEx ); } );
+}
+void
+P2Pevent_Caught ( P2PeventCaught_e eThen, LPCSTR lpszModule, const std::exception& oEx ) noexcept
+{
+    P2Pevent_CaughtMake ( eThen, lpszModule, [&] { return P2Pevent_catch ( oEx ); } );
+}
+void
+P2Pevent_Caught ( P2PeventCaught_e eThen, LPCSTR lpszModule ) noexcept
+{
+    P2Pevent_CaughtMake ( eThen, lpszModule, []
+    {
+      std::unique_ptr<P2Pevent> upEVT ( EVERR );
+      upEVT -> Message ( L"Unknown exception" );
+      return upEVT.release();
+    } );
 }
 
 

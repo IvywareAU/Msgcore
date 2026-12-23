@@ -565,7 +565,11 @@
 ?Nullify@P3PmsgField@@UAEXXZ
 ?Nullify@P3PmsgObject@@UAEXXZ
 ?p_Object@P3PmsgData@@QBEPBVP3PmsgObject@@XZ
+?P2Pevent_catch@@YAPAVP2Pevent@@ABVexception@std@@@Z
 ?P2Pevent_catch@@YAPAVP2Pevent@@PAVCException@@_N@Z
+?P2Pevent_Caught@@YAXW4P2PeventCaught_e@@PBD@Z
+?P2Pevent_Caught@@YAXW4P2PeventCaught_e@@PBDABVexception@std@@@Z
+?P2Pevent_Caught@@YAXW4P2PeventCaught_e@@PBDPAVCException@@@Z
 ?P2PeventCB_HWND@@YGXIKABVP2Pevent@@@Z
 ?P2PeventPost_HWND@@YGXABVP2Pevent@@@Z
 ?P2Piomage_Alloc@@YAPAUVBListIOmage@@PBXI@Z

@@ -31,42 +31,65 @@
 //  Generic P2Pmsg manager
 
 //  Constructors and destructor
+
+//  Frees what a constructor made before it threw, since no destructor runs then
+#define P2PmsgMgr_UNDO_RENDER() \
+    { if ( m_hMgr ) P2PmsgHeap_Close ( m_hMgr ); \
+      m_hMgr = 0; \
+      DeleteCriticalSection ( &m_oCSectionMgr ); }
+
 P2PmsgMgr::P2PmsgMgr ( )
          : P3PmsgItem ( 0, 0, 0 )
 {
     RenderThisSafe ( );
-    m_hMgr = P2PmsgHeap_CreateBSTRio ( VBLock_Addr32, 2024, 0 );
-    Attacheap ( L"P2PmsgMgr name", P3PmsgData() );
-    ASSERT(m_hMgr==this->r_Object().m_hVBList);
+    try
+    {
+      m_hMgr = P2PmsgHeap_CreateBSTRio ( VBLock_Addr32, 2024, 0 );
+      Attacheap ( L"P2PmsgMgr name", P3PmsgData() );
+      ASSERT(m_hMgr==this->r_Object().m_hVBList);
+    }
+    catch ( ... ) { P2PmsgMgr_UNDO_RENDER(); throw; }
 }
 
 P2PmsgMgr::P2PmsgMgr ( UCHAR uAddrNN, UINT nSizeInitial, UINT nSizeMax )
          : P3PmsgItem ( 0, 0, 0 )
 {
     RenderThisSafe ( );
-    m_hMgr = P2PmsgHeap_CreateBSTRio ( uAddrNN, nSizeInitial, nSizeMax );
-    Attacheap ( L"", P3PmsgData() );
-    ASSERT(m_hMgr==this->r_Object().m_hVBList);
+    try
+    {
+      m_hMgr = P2PmsgHeap_CreateBSTRio ( uAddrNN, nSizeInitial, nSizeMax );
+      Attacheap ( L"", P3PmsgData() );
+      ASSERT(m_hMgr==this->r_Object().m_hVBList);
+    }
+    catch ( ... ) { P2PmsgMgr_UNDO_RENDER(); throw; }
 }
 
 P2PmsgMgr::P2PmsgMgr ( const P2PmsgMgr& rhs )
          : P3PmsgItem ( 0, 0, 0 )
 {
     RenderThisSafe ( );
-    m_hMgr = P2PmsgHeap_CreateBSTRio ( P2PmsgHeap_Addrnn(rhs.m_hMgr), 2024, 0 ); //TODO:LJM +2024 is a fudge
-    Attacheap ( rhs.c_name(), ((P2PmsgMgr&)rhs).r_data() );
-  (*this) = rhs;
-    ASSERT(m_hMgr==this->r_Object().m_hVBList);
+    try
+    {
+      m_hMgr = P2PmsgHeap_CreateBSTRio ( P2PmsgHeap_Addrnn(rhs.m_hMgr), 2024, 0 ); //TODO:LJM +2024 is a fudge
+      Attacheap ( rhs.c_name(), ((P2PmsgMgr&)rhs).r_data() );
+    (*this) = rhs;
+      ASSERT(m_hMgr==this->r_Object().m_hVBList);
+    }
+    catch ( ... ) { P2PmsgMgr_UNDO_RENDER(); throw; }
 }
 
 P2PmsgMgr::P2PmsgMgr ( LPCWSTR lpszFilename )
          : P3PmsgItem ( 0, 0, 0 )
 {
     RenderThisSafe ( );
-    m_hMgr = P2PmsgHeap_CreateBSTRio ( VBLock_Addr32, 2024, 0 );
-    Attacheap ( L"", P3PmsgData() );
-    ASSERT(m_hMgr==this->r_Object().m_hVBList);
-    Load ( lpszFilename );
+    try
+    {
+      m_hMgr = P2PmsgHeap_CreateBSTRio ( VBLock_Addr32, 2024, 0 );
+      Attacheap ( L"", P3PmsgData() );
+      ASSERT(m_hMgr==this->r_Object().m_hVBList);
+      Load ( lpszFilename );
+    }
+    catch ( ... ) { P2PmsgMgr_UNDO_RENDER(); throw; }
 }
 
 P2PmsgMgr::~P2PmsgMgr ( )
@@ -384,6 +407,25 @@ struct P2PmsgScrubGuard
    ~P2PmsgScrubGuard ( ) { P2PmsgHeap_ScrubFoots ( m_h, true ); }
 };
 
+//  Removes Save's temporary file, unless it became the store
+struct P2PmsgTempGuard
+{
+    HANDLE&        m_hFile;
+    const CString& m_strTemp;
+    bool           m_bReplaced = false;
+    P2PmsgTempGuard ( HANDLE& hFile, const CString& strTemp ) noexcept
+                    : m_hFile(hFile), m_strTemp(strTemp) {}
+   ~P2PmsgTempGuard ( )
+    {
+      if ( m_bReplaced )
+        return;
+      if ( m_hFile != INVALID_HANDLE_VALUE )
+        CloseHandle ( m_hFile );
+      m_hFile = INVALID_HANDLE_VALUE;
+      DeleteFileW ( m_strTemp );
+    }
+};
+
 //
 //  Whether a file operation Save failed at may succeed if tried again
 //  NOTES: Somebody else having the file open is usually over in an instant: a
@@ -507,13 +549,13 @@ P2PmsgMgr::Save ( LPCWSTR lpszFilename, bool bDefragment )
       // no window in which the target is half-written.
       CString strTemp;
       strTemp.Format ( L"%s.%lu.tmp", (LPCWSTR)strTarget, GetCurrentThreadId() );
+      P2PmsgTempGuard oTemp ( hFile, strTemp );   // closes and deletes it on a throw
 
       hFile = CreateFileW ( strTemp, GENERIC_WRITE, 0, nullptr
                           , CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr );
       if ( hFile == INVALID_HANDLE_VALUE )
       {
         DWORD dwErr = GetLastError();
-        DeleteFileW ( strTemp );
         EVERR -> MODULE -> AFP((LPCWSTR)strTemp)
               -> Message( L"CreateFile(temp) failed" )
               -> HResult( dwErr )
@@ -525,8 +567,6 @@ P2PmsgMgr::Save ( LPCWSTR lpszFilename, bool bDefragment )
       if ( !bWrote || dwBytesWritten != (DWORD)dwIOmageSize )
       {
         DWORD dwErr = GetLastError();
-        CloseHandle ( hFile ); hFile = INVALID_HANDLE_VALUE;
-        DeleteFileW ( strTemp );
         EVERR -> MODULE -> AFP((LPCWSTR)strTarget)
               -> Message( L"WriteFile(temp) failed" )
               -> HResult( dwErr )
@@ -547,14 +587,15 @@ P2PmsgMgr::Save ( LPCWSTR lpszFilename, bool bDefragment )
           Sleep ( P2PmsgSave_PauseMs );
           continue;
         }
-        DeleteFileW ( strTemp );
         EVERR -> MODULE -> AFP((LPCWSTR)strTarget)
               -> Message( L"MoveFileEx() atomic replace failed" )
               -> HResult( dwErr )
               -> Throw();
       }
 
-      m_strFilename = strTarget;         // remembered for save-back; no handle retained
+      //  The new store is in place, so nothing from here on may throw
+      oTemp.m_bReplaced = true;
+      m_strFilename = std::move ( strTarget );   // remembered for save-back; no handle retained
       P2PmsgHeap_SetDirty ( m_hMgr, FALSE );
       bResult = TRUE;
     }
@@ -646,9 +687,9 @@ P2PmsgMgr::Factory ( LPCWSTR lpszFilename, DWORD dwSharedMode )
       // Target
       pMgr = new P2PmsgMgr ( );
       pMgr -> m_dwSharedMode = dwSharedMode;
-      if ( !pMgr->Load(lpszFilename) )
-        ThrowP2Pevent();
-      return pMgr;
+      if ( pMgr->Load(lpszFilename) )
+        return pMgr;
+      ThrowP2Pevent();                 // no event when memory ran out
     }
 
     // Exceptions

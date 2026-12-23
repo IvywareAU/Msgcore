@@ -41,6 +41,8 @@
   #include <sys/stat.h>
   #include <sys/file.h>   // flock
   #include <cerrno>
+  #include <climits>      // PATH_MAX
+  #include <memory>
 
   // -------------------------------------------------------------------------
   //  IOCP async hooks, provided by p2piocp.cpp (linked into Targetcore + the shim
@@ -152,22 +154,26 @@
   //  wchar_t path (UTF-32 on Linux) -> UTF-8 bytes for the POSIX call. Full
   //  Unicode; ASCII paths (the common case) pass through unchanged.
   // -------------------------------------------------------------------------
-  inline std::string p2p_wtopath(const wchar_t* w) {
-      std::string s;
-      if (!w) return s;
+  template <class PUT>
+  inline void p2p_utf8(const wchar_t* w, PUT put) {
+      if (!w) return;
       for (; *w; ++w) {
           char32_t c = (char32_t)*w;
-          if      (c < 0x80)    s.push_back((char)c);
-          else if (c < 0x800)  { s.push_back((char)(0xC0 | (c >> 6)));
-                                 s.push_back((char)(0x80 | (c & 0x3F))); }
-          else if (c < 0x10000){ s.push_back((char)(0xE0 | (c >> 12)));
-                                 s.push_back((char)(0x80 | ((c >> 6) & 0x3F)));
-                                 s.push_back((char)(0x80 | (c & 0x3F))); }
-          else                 { s.push_back((char)(0xF0 | (c >> 18)));
-                                 s.push_back((char)(0x80 | ((c >> 12) & 0x3F)));
-                                 s.push_back((char)(0x80 | ((c >> 6) & 0x3F)));
-                                 s.push_back((char)(0x80 | (c & 0x3F))); }
+          if      (c < 0x80)    put((char)c);
+          else if (c < 0x800)  { put((char)(0xC0 | (c >> 6)));
+                                 put((char)(0x80 | (c & 0x3F))); }
+          else if (c < 0x10000){ put((char)(0xE0 | (c >> 12)));
+                                 put((char)(0x80 | ((c >> 6) & 0x3F)));
+                                 put((char)(0x80 | (c & 0x3F))); }
+          else                 { put((char)(0xF0 | (c >> 18)));
+                                 put((char)(0x80 | ((c >> 12) & 0x3F)));
+                                 put((char)(0x80 | ((c >> 6) & 0x3F)));
+                                 put((char)(0x80 | (c & 0x3F))); }
       }
+  }
+  inline std::string p2p_wtopath(const wchar_t* w) {
+      std::string s;
+      p2p_utf8(w, [&s](char c) { s.push_back(c); });
       return s;
   }
 
@@ -221,17 +227,23 @@
       }
       oflags |= O_CLOEXEC;
       if (isCom) oflags |= O_NOCTTY;   // a serial/tty device must not become a controlling terminal
+      //  Allocate first: a throw after open() would leave the file open and in place
+      std::unique_ptr<std::string> onClose;
+      if (flags & FILE_FLAG_DELETE_ON_CLOSE) onClose.reset(new std::string(path));
+      HANDLE h = p2p_handle_new(HKind::Fd, -1, nullptr);
       int fd = ::open(path.c_str(), oflags, 0644);
-      if (fd < 0) { SetLastError(win32_from_errno(errno)); return INVALID_HANDLE_VALUE; }
+      if (fd < 0) {
+          int e = errno; p2p_handle_retire(h);
+          SetLastError(win32_from_errno(e)); return INVALID_HANDLE_VALUE; }
       if (share == 0) {                                   // exclusive share => advisory lock
           if (::flock(fd, LOCK_EX | LOCK_NB) != 0) {
-              int e = errno; ::close(fd);
+              int e = errno; ::close(fd); p2p_handle_retire(h);
               SetLastError(e == EWOULDBLOCK ? ERROR_SHARING_VIOLATION : win32_from_errno(e));
               return INVALID_HANDLE_VALUE;
           }
       }
-      auto* h = p2p_handle_new(HKind::Fd, fd, nullptr);
-      if (flags & FILE_FLAG_DELETE_ON_CLOSE) h->impl = new std::string(path);
+      h->impl = onClose.release();
+      h->fd.store(fd, std::memory_order_release);
       return h;
   }
   #define CreateFile CreateFileW
@@ -294,7 +306,13 @@
   }
 
   inline BOOL DeleteFileW(const wchar_t* name) {
-      if (::unlink(p2p_wtopath(name).c_str()) != 0) { SetLastError(win32_from_errno(errno)); return FALSE; }
+      //  No allocation: this is how a caller that ran out of memory cleans up
+      char path[PATH_MAX + 1];
+      std::size_t n = 0;
+      p2p_utf8(name, [&](char c) { if (n < PATH_MAX) path[n] = c; ++n; });
+      if (n >= PATH_MAX) { SetLastError(win32_from_errno(ENAMETOOLONG)); return FALSE; }
+      path[n] = 0;
+      if (::unlink(path) != 0) { SetLastError(win32_from_errno(errno)); return FALSE; }
       return TRUE;
   }
   #define DeleteFile DeleteFileW
