@@ -161,6 +161,7 @@ class P2PString
     operator const wchar_t * ( ) const noexcept { return m_s.c_str(); }
     wchar_t        GetAt     ( int i ) const    { return m_s[(size_t)i]; }
     wchar_t        operator [] ( int i ) const  { return m_s[(size_t)i]; }
+    void           SetAt     ( int i, wchar_t ch ) { m_s[(size_t)i] = ch; }
 
     //  Case and order
     //  NOTES: The C runtime's locale decides which letters have a case. In the

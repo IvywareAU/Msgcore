@@ -156,6 +156,7 @@ Cases ( const char *pszClass )
     str = L"abc";
     TRUE_(str[0] == L'a' && str[2] == L'c');
     TRUE_(str.GetAt(1) == L'b');
+    { P2PString strSet = str; strSet.SetAt(1, L'#'); TRUE_(strSet.GetAt(1) == L'#' && str.GetAt(1) == L'b'); }
     TRUE_(str.GetString()[3] == 0);
 
     //  Joining
