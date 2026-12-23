@@ -52,11 +52,8 @@ Third-party components required at build or run time
 This software is built against, and links to, components that are licensed
 separately and are NOT distributed under the Apache License, Version 2.0:
 
-    Microsoft Foundation Classes (MFC)  - Microsoft, licensed separately.
-                                          Built as an MFC extension DLL
-                                          against the shared MFC runtime.
     Microsoft Visual C++ runtime        - Microsoft, licensed separately.
-                                          (mfc140u, msvcp140, vcruntime140,
+                                          (msvcp140, vcruntime140,
                                           ucrtbase)
     Windows SDK                         - Microsoft, part of the operating
                                           system. (ws2_32, MsWsock, Propsys,

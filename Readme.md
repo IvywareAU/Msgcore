@@ -27,7 +27,7 @@ load.Load ( L"settings.p2p" );         // read-only, shared, header-validated
 ```
 
 Msgcore is the core of the MSCS message-store family and dates to 2000. It ships as
-either an MFC extension DLL or a static archive, and is reachable from C++, from C, and
+either a DLL or a static archive, and is reachable from C++, from C, and
 from Java via Panama. COM/Automation hosts (VBScript, VBA, PowerShell, .NET) reach it
 through the COM server, which lives in the `MsgFacade` repository rather than this one.
 
@@ -80,7 +80,7 @@ it is the first thing to read if you are considering depending on it.
 | | |
 |---|---|
 | Toolchain | Visual Studio 2026 (v145), "Desktop development with C++" — or, for Linux, GCC/Clang through the top-level CMake build |
-| Libraries | MFC (shared/DLL) on Windows; the `Platform/` shim stands in for it on Linux |
+| Libraries | The Windows SDK and the Visual C++ runtime on Windows, without MFC or ATL; the `Platform/` shim on Linux |
 | Platforms | Windows `x64` and `Win32`; Linux `x86-64`; Android `arm64-v8a` and `x86_64` (NDK, API 29+, epoll backend; since 3.4.1) |
 | Floor | Windows 8.1 (`_WIN32_WINNT=0x0603`) |
 | Language | C++17 (`/std:c++17`) and C17 (`/std:c17`) — on all eight `.vcxproj` configurations **and under CMake**, on both platforms |
@@ -124,33 +124,26 @@ Win32 still emits more warnings than x64 under the identical regime, because the
 is `C4244` truncations and that is a property of the pointer width rather than of the
 switches.
 
-### Why MFC is being removed
+### No MFC
 
-**Status: planned, not done.** On Windows, Msgcore still builds and runs against MFC. The
-first step has shipped: since 4.1.0 no MFC collection class (`CList`, `CMap`) is left.
+Since 5.0.0 Msgcore uses neither MFC nor ATL on Windows. It builds in a Visual Studio that was
+installed without them, and `Msgcore.dll` loads without `mfc140u.dll`. CI builds every
+configuration with the image's `atlmfc` folder hidden.
 
-Msgcore has no windows or dialogs. What it still takes from MFC is a string class
-(`CString`), two date classes, one exception type, the debug macros and the extension-DLL
-build model. That small use has a real cost:
+- **Strings.** The C++ API takes and returns `P2PString` ([`Platform/p2pstring.h`](Platform/p2pstring.h))
+  on both platforms, where it had `CString`.
+- **MFC applications can go on using Msgcore.** Include `afx.h` before the Msgcore headers.
+  `CString s = pEVT->GetMessage ( );` and passing a `P2PString` to a `const CString&` compile.
+  Assigning one to a `CString` that already exists needs `s = str.GetString ( );`.
+- **Exceptions.** A failed allocation in the library throws `std::bad_alloc`, not a
+  `CMemoryException` pointer. The `catch_pCException_...` macros take both in an MFC program. An
+  MFC exception that a callback lets out into the library is reported as an unknown one.
+- **Libraries.** MFC's headers named the Windows libraries for the linker. A program without MFC
+  may have to link `user32.lib`, `ole32.lib`, `oleaut32.lib`, `advapi32.lib` and `shell32.lib`
+  itself. Visual Studio projects and CMake do by default.
 
-- **MFC is optional in Visual Studio.** The C++ workload does not install it by default, so
-  building Msgcore from source can stop at a missing `afx.h` on a machine that is otherwise
-  ready.
-- **Package managers build from source.** vcpkg and Conan compile a library on the user's
-  machine or on a build server. Each of those needs MFC before it can build Msgcore, and a
-  server without it cannot test the package.
-- **It is a run-time dependency.** `Msgcore.dll` does not load without `mfc140u.dll`. The
-  Visual C++ Redistributable supplies the Release copy; the Debug copy comes only with
-  Visual Studio.
-- **It ties the C++ API to MFC.** Nine exported functions have `CString` in their signature,
-  so a C++ program must use the same MFC to link to them.
-- **There are two implementations to keep in step.** Linux has never used MFC:
-  `Platform/mfcshim.h` stands in for it. One implementation on both platforms removes a
-  source of differences.
-
-The flat C API (`Msgcore_c.h`), the message image format and saved files will not change.
-C++ programs will need changes where they use the `CString` functions, and a rebuild. MFC
-applications can go on using Msgcore.
+The flat C API (`Msgcore_c.h`), the message image format and saved files are unchanged. C++
+programs have to be rebuilt.
 
 ## Building
 
@@ -158,7 +151,7 @@ Eight configurations, two shapes:
 
 | Shape | Configurations | Output | Macro |
 |---|---|---|---|
-| MFC extension DLL | `Debug` / `Release` × `Win32` / `x64` | `Msgcore.dll` + import library | `Msgcore_EXPORTS` |
+| DLL | `Debug` / `Release` × `Win32` / `x64` | `Msgcore.dll` + import library | `Msgcore_EXPORTS` |
 | Static archive | `DebugLib` / `ReleaseLib` × `Win32` / `x64` | `Msgcore.lib` | `Msgcore_STATIC` |
 
 ```powershell
@@ -189,8 +182,8 @@ leave it in `out\`.
 ## Which surface is supported
 
 Msgcore.dll exports 1016 symbols, and that number is misleading. 282 of them are the flat
-`msgcore_*` C functions; the other 734 are mangled C++ names, exported wholesale by
-the MFC-extension-DLL model. The three figures are the manifests' as of `8682a0d`, and
+`msgcore_*` C functions; the other 734 are mangled C++ names, exported by
+whole classes at a time. The three figures are the manifests' as of `8682a0d`, and
 they are the same on x64 and Win32 -- measured, not asserted: they are what
 `check_exports.ps1` compares against, so a stale count here is a discrepancy the next
 reader has to resolve rather than a rounding error.
@@ -203,7 +196,7 @@ reader has to resolve rather than a rounding error.
 
 **The flat C ABI is the only supported production surface in 1.x**, and the other two
 rows are excluded for different reasons. The mangled C++ half pins every consumer to the
-precise MSVC toolset, MFC version, CRT model and `_ITERATOR_DEBUG_LEVEL` that built the
+precise MSVC toolset, CRT model and `_ITERATOR_DEBUG_LEVEL` that built the
 DLL — that is a compatibility exclusion, and it has always been stated. The COM server is
 excluded because it is **no longer here**: `c88f9f5` moved it to the `MsgFacade`
 repository, where it sits on a layer that already solves the two problems it spent most of
@@ -230,7 +223,7 @@ import library), `Msgcore_c.h`, `Msgcore_version.h` — which `Msgcore_c.h` incl
 line, so it is not optional — and `LICENSE` + `NOTICE`, which Apache-2.0 §4 requires travel with
 the binary. A `find_package(Msgcore)` config package is installed beside them and declares
 `Msgcore::msgcore`. The C++ headers are deliberately not installed: they reach `stdafx.h`, which
-reaches `Platform/` and MFC. `p2pplatform` is not in the export either — it is an INTERFACE
+reaches `Platform/`. `p2pplatform` is not in the export either — it is an INTERFACE
 library holding an include directory and contributes nothing to the artifact, so the link to it
 is wrapped in `$<BUILD_INTERFACE:>`.
 
@@ -471,7 +464,7 @@ LogFile: errorLog.txt     # relative to THIS file's folder
 
 Both settings are optional; the defaults are **the dialog on and no log file**, so with no such
 file present nothing differs from before it was understood. Lazily rather than at load time on
-purpose: an MFC extension DLL's entry point runs under the loader lock, and opening a file there
+purpose: a DLL's entry point runs under the loader lock, and opening a file there
 is how a deadlock gets built.
 
 `P2Pevent::LoadConfigFile()`, `ConfigFilePath()`, `LogFilePath()`, `SetLogFile()` and
@@ -500,11 +493,10 @@ Msgcore\
 └── …             ← the rest of this repository
 ```
 
-On Windows `platform.h` is pure pass-through: WinSock2, ws2tcpip, mswsock, windows.h and
-atlstr, in an order that header enforces. It earns its keep on the Linux port, where the
-same include routes to the shim implementations and `mfcshim.h` supplies the `CObject` /
-`CString` / `ASSERT` subset the legacy sources expect (no `CList` / `CMap`: the sources
-use std containers since the MFC -> std substitution).
+On Windows `platform.h` is pure pass-through: WinSock2, ws2tcpip, mswsock and windows.h,
+in an order that header enforces. It earns its keep on the Linux port, where the
+same include routes to the shim implementations and `mfcshim.h` supplies what the sources still
+need from outside the standard library, and MFC names for programs that build on both.
 
 Nothing has to be configured for this. A quoted include resolves relative to `stdafx.h`
 first, so `"Platform/..."` resolves with no `-I`: `Msgcore(2026).vcxproj` carries no
@@ -650,7 +642,6 @@ one file that carries no header for a mechanical reason.
 
 ## Dependencies licensed separately
 
-This library is an MFC extension DLL and links against the Microsoft Foundation Classes,
-the Visual C++ runtime, and the Windows SDK (`ws2_32`, `MsWsock`, `Propsys`, and the COM
+This library links against the Visual C++ runtime and the Windows SDK (`ws2_32`, `MsWsock`, `Propsys`, and the COM
 support runtime) — all licensed by Microsoft, none redistributed here. These are
 dependencies, not bundled source.
