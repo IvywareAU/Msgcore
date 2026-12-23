@@ -175,10 +175,10 @@ P3PmsgBSTR::Init ( LPCWSTR lpszMsgName, const P3PmsgData& oItemData )
     //                       + VBLockItem_Sizeof(uVBLaddrnn);
     const VBLsize nSizeofName = P2PmsgName_SizeofOnHeap ( uVBLaddrnn, oItem );
     const VBLsize nSizeofData = P2PmsgData_SizeofOnHeap ( uVBLaddrnn, oItem );
+    // As P3PmsgField::Sizeof, from the two sizes above: asking it, and the name
+    // and the data again to correct it, made every new message 7% slower
     VBLsize    nSizeofItem = VBLockItem_Sizeof ( uVBLaddrnn )
-                           + oItem.P3PmsgItem::Sizeof ( )
-                           + ( nSizeofName - oItem.P3PmsgName::Sizeof ( ) )
-                           + ( nSizeofData - oItem.P3PmsgData::Sizeof ( ) );
+                           + VBLockField_Sizeof ( ) + nSizeofName + nSizeofData;
     // TODO:LJM This block needs auditing
     // Older implementation
 //ASSERT(AfxCheckMemory());
