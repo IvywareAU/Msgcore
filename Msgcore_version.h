@@ -46,6 +46,15 @@
 //  Component version. MAJOR.MINOR.PATCH is the released identity; BUILD is
 //  reserved for a CI build counter and is 0 for a hand-built binary.
 //
+//  5.0.1.0, a PATCH on 5.0.0. No code, API, export, layout or image-format change.
+//
+//  THE NUGET PACKAGE HAS AN ICON, AND ITS PAGE SAYS WHAT MSGCORE IS. nuget.org
+//  reads both from inside the package and never changes a published version, so a
+//  new page takes a new number. Released with Targetcore 4.0.1, whose package pins
+//  this one.
+//
+//  BELOW IS THE 5.0.0 RATIONALE.
+//
 //  5.0.0.0, a MAJOR on 4.2.2; released with Targetcore 4.0.0, which needs it.
 //  The flat C API, the message image and saved files are unchanged. MAJOR for the
 //  C++ classes: their signatures, exports and sizes change, so every C++ consumer
@@ -951,22 +960,22 @@
 //  written down here rather than left to be discovered at link time.
 #define MSGCORE_VERSION_MAJOR  5
 #define MSGCORE_VERSION_MINOR  0
-#define MSGCORE_VERSION_PATCH  0
+#define MSGCORE_VERSION_PATCH  1
 #define MSGCORE_VERSION_BUILD  0
 
 //  Comma form, for the FILEVERSION / PRODUCTVERSION resource statements,
 //  which take four comma-separated words and cannot take a macro expression.
-#define MSGCORE_VERSION_COMMAS 5,0,0,0
+#define MSGCORE_VERSION_COMMAS 5,0,1,0
 
 //  String form. Kept spelled out rather than stringised from the parts above:
 //  rc.exe's preprocessor has no reliable ## / # operator support, and a
 //  VERSIONINFO string that silently expands to "MSGCORE_VERSION_MAJOR.0.0"
 //  would ship without anyone noticing.
-#define MSGCORE_VERSION_STRING "5.0.0.0"
+#define MSGCORE_VERSION_STRING "5.0.1.0"
 
 //  Packed form, for a consumer that wants to compare rather than display.
 //  0x03070000 is 3.7.0.0; the byte order is MAJOR, MINOR, PATCH, BUILD.
-#define MSGCORE_VERSION_HEX    0x05000000
+#define MSGCORE_VERSION_HEX    0x05000100
 
 //  Fixed identity strings shared by both resources.
 #define MSGCORE_COMPANY_NAME   "Ivyware Pty Ltd, Khrustal & Mann"

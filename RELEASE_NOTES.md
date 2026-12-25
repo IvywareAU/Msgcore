@@ -3,6 +3,13 @@
 User-facing changes, newest first. The full rationale for every version, including the ones
 before this file existed, is kept in `Msgcore_version.h`.
 
+## 5.0.1
+
+A patch release for the NuGet package. The code is the same as 5.0.0, apart from the version number.
+
+- **The NuGet package has an icon**, and its title, description, tags and README say what Msgcore is:
+  a hierarchical data store for C and C++.
+
 ## 5.0.0
 
 A major release, made together with Targetcore 4.0.0. **Msgcore no longer uses MFC or ATL on
