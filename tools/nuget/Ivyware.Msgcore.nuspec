@@ -3,15 +3,15 @@
   <metadata>
     <id>Ivyware.Msgcore</id>
     <version>$version$</version>
-    <title>Msgcore (native C API)</title>
+    <title>Msgcore - hierarchical data store for C and C++ (native C API)</title>
     <authors>Ivyware Pty Ltd</authors>
     <license type="expression">Apache-2.0</license>
     <projectUrl>https://ivyware.com.au/</projectUrl>
     <readme>README.md</readme>
     <icon>icon.png</icon>
-    <description>Structured message store for native Windows projects: headers, import library and DLLs for x64, Debug and Release.</description>
+    <description>Hierarchical data store for native C and C++ on Windows. Msgcore keeps named, typed fields in an in-memory tree with lists, vectors, attributes and cursors, and saves and loads the whole tree as one binary file. It is the structured message store underneath the Ivyware.TargetCore networking library, and works on its own. Flat C API for Visual Studio projects: headers, import library and DLLs for x64, Debug and Release.</description>
     <copyright>Copyright 2000-2026 Ivyware Pty Ltd, Khrustal &amp; Mann</copyright>
-    <tags>native C C++ messaging message-store</tags>
+    <tags>native nativepackage C C++ cpp windows data-store hierarchical tree data-structures containers in-memory binary serialization storage message-store messaging</tags>
   </metadata>
   <files>
     <file src="stage\README.md" target="" />

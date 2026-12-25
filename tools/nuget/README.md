@@ -1,8 +1,13 @@
 # Ivyware.Msgcore
 
-Msgcore is a structured message store for native Windows projects. This package
-contains its flat C API: headers, import library, DLL and PDB for x64, Debug and
-Release.
+Msgcore is a hierarchical data store for native C and C++ on Windows. It keeps named,
+typed fields in an in-memory tree with lists, vectors, attributes and cursors, and
+saves and loads the whole tree as one binary file. It is the structured message store
+underneath the [Ivyware.TargetCore](https://www.nuget.org/packages/Ivyware.TargetCore)
+networking library, and works on its own.
+
+This package contains its flat C API: headers, import library, DLL and PDB for x64,
+Debug and Release.
 
 ## Requirements
 
