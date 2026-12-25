@@ -8,12 +8,14 @@
     <license type="expression">Apache-2.0</license>
     <projectUrl>https://ivyware.com.au/</projectUrl>
     <readme>README.md</readme>
+    <icon>icon.png</icon>
     <description>Structured message store for native Windows projects: headers, import library and DLLs for x64, Debug and Release.</description>
     <copyright>Copyright 2000-2026 Ivyware Pty Ltd, Khrustal &amp; Mann</copyright>
     <tags>native C C++ messaging message-store</tags>
   </metadata>
   <files>
     <file src="stage\README.md" target="" />
+    <file src="icon.png" target="" />
     <file src="stage\licenses\**" target="licenses" />
     <file src="stage\include\**" target="build\native\include" />
     <file src="stage\x64\**" target="build\native\x64" />
