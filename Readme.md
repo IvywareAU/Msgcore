@@ -75,6 +75,20 @@ it is the first thing to read if you are considering depending on it.
 
 ---
 
+## Install with vcpkg
+
+On Windows x86 and x64 and Linux x64, [vcpkg](https://vcpkg.io) can download and build Msgcore
+for you. The package is `ivyware-msgcore`, from
+[Ivyware's vcpkg registry](https://github.com/IvywareAU/vcpkg-registry#install); the steps are there.
+It installs the flat C API as a shared library. Then, in CMake:
+
+```cmake
+find_package(Msgcore CONFIG REQUIRED)
+target_link_libraries(app PRIVATE Msgcore::msgcore)
+```
+
+---
+
 ## Requirements
 
 | | |
