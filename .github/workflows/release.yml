@@ -35,8 +35,9 @@
 #      : After the release, for a pushed tag that is not a preview, it starts
 #        nuget.yml, which publishes Ivyware.Msgcore: pushing the tag is the
 #        approval for that. It also starts the vcpkg port update in
-#        IvywareAU/vcpkg-registry, and in Targetcore the pull request that
-#        moves its NuGet package to this version.
+#        IvywareAU/vcpkg-registry, in Targetcore the pull request that moves
+#        its NuGet package to this version, and in TargetcoreNode the one
+#        that updates the npm packages and publishes them when merged.
 #      : Mirrors Targetcore's draft release.yml in shape (trigger, re-run by
 #        hand, no overwrite) so the two can converge.
 
@@ -181,7 +182,7 @@ jobs:
   # only signs in, which shows that the app is set up, and starts nothing. Targetcore gets a
   # pull request because its NuGet package pins one exact Msgcore version.
   downstream:
-    name: start the vcpkg and Targetcore updates
+    name: start the vcpkg, npm and Targetcore updates
     needs: release
     if: ${{ !contains(inputs.tag || github.ref_name, '-') && (github.event_name == 'push' || inputs.test_packages) }}
     runs-on: ubuntu-24.04
@@ -202,7 +203,7 @@ jobs:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
-          repositories: vcpkg-registry,Targetcore
+          repositories: vcpkg-registry,Targetcore,TargetcoreNode
           permission-actions: write
       - name: start the vcpkg update
         if: env.APP != '' && github.event_name == 'push'
@@ -216,3 +217,9 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token }}
         run: |
           gh workflow run msgcore-update.yml -R IvywareAU/Targetcore -f version="${TAG#v}"
+      - name: start the npm update
+        if: ${{ !cancelled() && steps.app.outputs.token != '' && github.event_name == 'push' }}
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          gh workflow run update.yml -R IvywareAU/TargetcoreNode -f library=msgcore -f version="${TAG#v}"
