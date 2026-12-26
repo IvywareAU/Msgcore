@@ -32,6 +32,11 @@
 #        it says so and stops; edit one with `gh release edit`.
 #      : It attaches nothing. No release has carried assets, and the built DLL
 #        is not a deliverable the repository publishes.
+#      : After the release, for a pushed tag that is not a preview, it starts
+#        nuget.yml, which publishes Ivyware.Msgcore: pushing the tag is the
+#        approval for that. It also starts the vcpkg port update in
+#        IvywareAU/vcpkg-registry, and in Targetcore the pull request that
+#        moves its NuGet package to this version.
 #      : Mirrors Targetcore's draft release.yml in shape (trigger, re-run by
 #        hand, no overwrite) so the two can converge.
 
@@ -46,6 +51,11 @@ on:
         description: "Existing tag to release, e.g. v3.4.2"
         required: true
         type: string
+      test_packages:
+        description: "Also build and test the NuGet package, without publishing it"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -135,3 +145,73 @@ jobs:
           case "$version" in *-*) args+=(--prerelease) ;; esac
 
           gh release create "$TAG" "${args[@]}"
+
+  # nuget.yml is started as its own run, not called: nuget.org trusts the
+  # workflow file by name. It publishes only for a pushed tag, so a hand-run for
+  # an old tag never does. A version already on nuget.org is passed over, so a
+  # re-run after a failure is safe.
+  nuget:
+    name: start the NuGet package
+    needs: release
+    if: ${{ !contains(inputs.tag || github.ref_name, '-') && (github.event_name == 'push' || inputs.test_packages) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag || github.ref_name }}
+      PUBLISH: ${{ github.event_name == 'push' }}
+    steps:
+      - name: start nuget.yml
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          if [ "$PUBLISH" = true ] &&
+             curl -fsS https://api.nuget.org/v3-flatcontainer/ivyware.msgcore/index.json |
+               jq -e --arg v "$version" '.versions | index($v)' >/dev/null; then
+            echo "::notice::Ivyware.Msgcore $version is already on nuget.org."
+            exit 0
+          fi
+          gh workflow run nuget.yml -f tag="$TAG" -f version="$version" -f publish="$PUBLISH"
+
+  # Other repositories, so it takes the release app's token. Targetcore gets a
+  # pull request because its NuGet package pins one exact Msgcore version.
+  downstream:
+    name: start the vcpkg and Targetcore updates
+    needs: release
+    if: ${{ github.event_name == 'push' && !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ github.ref_name }}
+      APP: ${{ vars.RELEASE_APP_CLIENT_ID }}
+    steps:
+      - name: No release app yet
+        if: env.APP == ''
+        run: echo "::warning::RELEASE_APP_CLIENT_ID is not set, so nothing was started in the other repositories."
+      - uses: actions/create-github-app-token@v3
+        if: env.APP != ''
+        id: app
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: vcpkg-registry,Targetcore
+          permission-actions: write
+      - name: start the vcpkg update
+        if: env.APP != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          gh workflow run update.yml -R IvywareAU/vcpkg-registry -f library=msgcore -f version="${TAG#v}"
+      - name: start the Targetcore update
+        if: ${{ !cancelled() && steps.app.outputs.token != '' }}
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          gh workflow run msgcore-update.yml -R IvywareAU/Targetcore -f version="${TAG#v}"
