@@ -16,7 +16,8 @@
 # =============================================================================
 # nuget -- build Ivyware.Msgcore from a release tag and publish it to nuget.org.
 #
-# Started by hand only. Without "publish" it builds and tests the package and keeps it
+# release.yml starts it for every release, with "publish", and it can be started by
+# hand. Without "publish" it builds and tests the package and keeps it
 # as an artifact, and the tag may be a branch: that is how to check a release before
 # it is tagged. With "publish" it goes to nuget.org, from a tag only, with Trusted
 # Publishing: nuget.org needs a policy for owner IvywareAU, repository Msgcore,

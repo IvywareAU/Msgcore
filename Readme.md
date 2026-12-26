@@ -594,7 +594,9 @@ tag time against the DLL's own version resource, not assumed from the header.
 Pushing a `v*` tag publishes its GitHub release (`.github/workflows/release.yml`): the
 version's section of `RELEASE_NOTES.md` plus a link to the green `CI` run for the tagged
 commit. With no green run the workflow fails rather than publish; push the commit through CI
-and re-run it for that tag from the Actions tab.
+and re-run it for that tag from the Actions tab. After the release, the same workflow publishes
+the NuGet package, updates the vcpkg port, and opens the pull request that moves Targetcore to
+the new version. A published NuGet version can never be replaced or deleted.
 
 ## Security
 
