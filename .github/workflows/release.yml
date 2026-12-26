@@ -52,7 +52,7 @@ on:
         required: true
         type: string
       test_packages:
-        description: "Also build and test the NuGet package, without publishing it"
+        description: "Also test the NuGet package and the release app, without publishing"
         required: false
         default: false
         type: boolean
@@ -177,12 +177,13 @@ jobs:
           fi
           gh workflow run nuget.yml -f tag="$TAG" -f version="$version" -f publish="$PUBLISH"
 
-  # Other repositories, so it takes the release app's token. Targetcore gets a
+  # Other repositories, so it takes the release app's token. With test_packages it
+  # only signs in, which shows that the app is set up, and starts nothing. Targetcore gets a
   # pull request because its NuGet package pins one exact Msgcore version.
   downstream:
     name: start the vcpkg and Targetcore updates
     needs: release
-    if: ${{ github.event_name == 'push' && !contains(github.ref_name, '-') }}
+    if: ${{ !contains(inputs.tag || github.ref_name, '-') && (github.event_name == 'push' || inputs.test_packages) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -204,13 +205,13 @@ jobs:
           repositories: vcpkg-registry,Targetcore
           permission-actions: write
       - name: start the vcpkg update
-        if: env.APP != ''
+        if: env.APP != '' && github.event_name == 'push'
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
         run: |
           gh workflow run update.yml -R IvywareAU/vcpkg-registry -f library=msgcore -f version="${TAG#v}"
       - name: start the Targetcore update
-        if: ${{ !cancelled() && steps.app.outputs.token != '' }}
+        if: ${{ !cancelled() && steps.app.outputs.token != '' && github.event_name == 'push' }}
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
         run: |
