@@ -3,6 +3,14 @@
 User-facing changes, newest first. The full rationale for every version, including the ones
 before this file existed, is kept in `Msgcore_version.h`.
 
+## Unreleased
+
+- **Negative 8-bit integers on ARM Linux and Android read back negative.** An `INT08` of -5 used to
+  read back as 251, through the C API and through `P3PmsgData::c_char()`. The stored bytes were
+  always right, so existing files and messages now read correctly and nothing needs converting.
+  On these platforms `c_char()` now returns `signed char`, so C++ programs must be rebuilt. Windows
+  and x64 Linux are unchanged.
+
 ## 5.0.1
 
 A patch release for the NuGet package. The code is the same as 5.0.0, apart from the version number.
