@@ -644,7 +644,7 @@ P3PmsgData::operator != ( const P3PmsgData& rhs )
 
 //
 //  Data exposure
-char
+INT08
 P3PmsgData::c_char ( ) const
 {
     VBLockData *pData = P2PmsgObject_pData(*pOBJ__);
@@ -821,8 +821,8 @@ P3PmsgData::c_bool ( ) const
 //  These are WRITERS and return what they stored, so `x = d.c_int(5);` reads
 //  naturally.  The reader is still the const overload, which was always safe.
 //
-char
-P3PmsgData::c_char ( char vNew )
+INT08
+P3PmsgData::c_char ( INT08 vNew )
 {
     VBLockData *pData = P2PmsgObject_pData(*pOBJ__);
     if ( pData->uDataType != VBLockData_INT08 )

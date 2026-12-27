@@ -280,7 +280,12 @@ class Msgcore_EXT P3PmsgData
         // P3PmsgVect, P3PmsgBSTR) already declares one; this was the omission.
         P3PmsgData ( const P3PmsgData& rhs );
 
-        P3PmsgData ( INT08 vuInt08 );
+        P3PmsgData ( INT08 vInt08 );
+#if defined(__CHAR_UNSIGNED__)
+        // INT08 is not char here (see Msgcore.h). Without this a char would
+        // promote to int and be stored as an INT32.
+        P3PmsgData ( char cValue ) : P3PmsgData ( (INT08)cValue ) { }
+#endif
         P3PmsgData ( UINT08 vuInt08 );
         P3PmsgData ( INT16 vInt16 );
         P3PmsgData ( UINT16 vuInt16 );
@@ -364,10 +369,10 @@ class Msgcore_EXT P3PmsgData
     //  Aligning the union instead would be an on-the-wire and on-disk layout
     //  change, which F-S5-3 costed and declined.
     public:
-      char
+      INT08
         c_char ( ) const;
-      char
-        c_char ( char vNew );
+      INT08
+        c_char ( INT08 vNew );
       wchar_t
         c_wchar ( ) const;
       wchar_t

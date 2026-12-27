@@ -1186,6 +1186,30 @@ static void Test_CApi_UiBodies()
         msgcore_mgr_destroy(hMgr);
     }
 
+    TF_CASE("a negative INT08 reads back negative")
+    {
+        MsgMgrHandle hMgr = msgcore_mgr_create_nn(MSGCORE_ADDR_64, 4096, 8u << 20);
+        MsgFieldHandle hRoot = msgcore_mgr_root(hMgr);
+        const long long aValues[4] = { -128, -1, 0, 127 };
+        for (int i = 0; i < 4; i++)
+        {
+            MsgFieldHandle h[2] = {
+                msgcore_field_declare_int_typed(hRoot, L"Declared", aValues[i], MSGCORE_DATA_INT08, 1),
+                msgcore_field_append_int_typed(hRoot, L"Appended", aValues[i], MSGCORE_DATA_INT08) };
+            for (int n = 0; n < 2; n++)
+            {
+                long long value = 999;
+                int bUnsigned   = 1;
+                TF_CHECK(h[n] && msgcore_field_get_data_type(h[n]) == MSGCORE_DATA_INT08);
+                TF_CHECK(msgcore_field_get_int_any(h[n], &value, &bUnsigned) == 1);
+                TF_CHECK(value == aValues[i] && bUnsigned == 0);
+                msgcore_field_destroy(h[n]);
+            }
+        }
+        msgcore_field_destroy(hRoot);
+        msgcore_mgr_destroy(hMgr);
+    }
+
     TF_CASE("every append type, and a live handle that reaches the tree")
     {
         MsgMgrHandle hMgr = msgcore_mgr_create_nn(MSGCORE_ADDR_64, 4096, 8u << 20);

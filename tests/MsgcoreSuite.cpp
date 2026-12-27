@@ -92,6 +92,19 @@ static void Test_Data_TypedValues()
         oChar.c_char(2);
         TF_CHECK(oChar.c_char() == 2);
 
+        // Plain char is unsigned on ARM Linux, where these used to read 251 and 128.
+        INT64 iAny      = 0;
+        bool  bUnsigned = true;
+        oChar.c_char(-5);
+        TF_CHECK(oChar.c_char() == -5);
+        TF_CHECK(oChar.ReadAnyInt(iAny, bUnsigned) && iAny == -5 && !bUnsigned);
+        P3PmsgData oInt08 = (INT08)-128;
+        TF_CHECK(oInt08.DataType() == VBLockData_INT08);
+        TF_CHECK(oInt08.c_char() == -128);
+        P3PmsgData oPlain = (char)-1;
+        TF_CHECK(oPlain.DataType() == VBLockData_INT08);
+        TF_CHECK(oPlain.c_char() == -1);
+
         P3PmsgData oShort = (short)1;
         oShort.c_short(7);
         TF_CHECK(oShort.c_short() == 7);

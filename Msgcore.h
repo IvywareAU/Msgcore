@@ -55,7 +55,15 @@ typedef       WCHAR    TNAME;          // Field name type
 ///////////////////////////////////////////////////////////////////////////////
 //  P2Pmsg pre-definitions
 typedef  DWORD_PTR  P2Pos;
+//  NOTES: INT08 is signed everywhere. Plain char is not: GCC and Clang make it
+//         unsigned on ARM Linux and Android, where a stored -5 read back as 251.
+//         It stays char where char is signed, because on Windows the type is part
+//         of the exported names, and so that P3PmsgData ( 'x' ) is still an INT08.
+#if defined(__CHAR_UNSIGNED__)
+#define  INT08      signed char
+#else
 #define  INT08      char
+#endif
 #define  UINT08     UCHAR
 #define  TIME32     INT32
 #define  TIME64     INT64
